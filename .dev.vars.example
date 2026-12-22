@@ -1,0 +1,3 @@
+# Kopieren nach .dev.vars für die lokale Entwicklung (wird nicht committet)
+ACCESS_CODE=1234
+ADMIN_PASSWORD=eltern

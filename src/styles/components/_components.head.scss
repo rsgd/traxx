@@ -1,0 +1,49 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #HEAD
+\*------------------------------------*/
+
+/**
+ * Header pill: app name and the greeting
+ * The greeting button stretches over the whole pill via its pseudo element,
+ * so the entire row opens the menu.
+ */
+.head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-200);
+    block-size: var(--size-element);
+    padding-inline: var(--space-225) var(--space-175);
+    border-radius: var(--radius-element);
+    background-color: var(--bg-element);
+}
+
+.head__title {
+    @include text-style("headline");
+}
+
+.head__who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-150);
+    color: var(--text-secondary);
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        &::after {
+            outline: var(--focus-size) solid var(--focus-color);
+            outline-offset: var(--focus-size);
+        }
+    }
+}

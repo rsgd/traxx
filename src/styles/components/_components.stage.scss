@@ -1,0 +1,24 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #STAGE
+  Banner on the test environment (preview deployments with their own database)
+\*------------------------------------*/
+
+.stage {
+    @include text-style("strong");
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--size-element);
+    margin-block-end: var(--space-100);
+    padding-inline: var(--space-225);
+    border-radius: var(--radius-element);
+    background-color: var(--tag-5);
+    color: var(--text-on-tag);
+    text-align: center;
+
+    &[hidden] {
+        display: none;
+    }
+}

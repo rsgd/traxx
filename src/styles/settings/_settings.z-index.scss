@@ -1,0 +1,13 @@
+///*----------------------------------*\
+//  #Z-INDEX
+//\*----------------------------------*/
+
+// Usage:
+// z-index: map.get($z-index, some-z);
+
+$z-index: (
+    nav-filter: 50,
+    timer: 100,
+    confetti: 900,
+    toast: 1000, // above the modal dialog (top layer excluded)
+);

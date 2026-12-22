@@ -1,0 +1,63 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #OPTIONS
+  Answers of a task as big buttons in its color (T/Auswahl), and the list in "Kinder & Aufgaben"
+\*------------------------------------*/
+
+.options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-50);
+}
+
+.option {
+    @include text-style("strong");
+    display: grid;
+    justify-items: center;
+    gap: var(--space-100);
+    padding: var(--space-300) var(--space-100);
+    border-radius: var(--radius-element);
+    color: var(--tone-text);
+    background-color: var(--tone-flaeche);
+    text-align: center;
+
+    .icon {
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+    }
+
+    // A single last answer takes the whole row
+    &:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    @include hover() {
+        filter: brightness(0.95);
+    }
+}
+
+/* Kinder & Aufgaben */
+
+.manage {
+    display: grid;
+    gap: var(--space-300);
+}
+
+.manage__person {
+    display: grid;
+    gap: var(--space-75);
+
+    &.is-archived .tag {
+        opacity: 0.5;
+    }
+}
+
+.manage__tasks {
+    display: grid;
+    gap: var(--space-75);
+
+    &:empty {
+        display: none;
+    }
+}

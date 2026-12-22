@@ -1,0 +1,20 @@
+/*------------------------------------*\
+  #TAG
+  Colored person tag, `--_tag-color` is set from JS
+\*------------------------------------*/
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--size-tag);
+    padding-inline: var(--space-150);
+    border-radius: var(--radius-tag);
+    color: var(--text-on-tag);
+    background-color: var(--_tag-color, var(--tag-1));
+    white-space: nowrap;
+}
+
+.tag--button {
+    cursor: pointer;
+}

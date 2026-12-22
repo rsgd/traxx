@@ -1,0 +1,41 @@
+{
+  "name": "traxx",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TRÄXX: Kinder erfassen ihre täglichen Aufgaben (Trinken, Toilette, Zähne, Tablette), Eltern sehen die Woche.",
+  "license": "MIT",
+  "author": "Raffael Stüken",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rsgd/traxx.git"
+  },
+  "scripts": {
+    "dev": "npm run build && concurrently -k -n vite,api \"npm:dev:vite\" \"npm:dev:api\"",
+    "dev:vite": "vite",
+    "dev:api": "wrangler pages dev --port 8789",
+    "build": "tsc && tsc -p functions && vite build",
+    "preview": "npm run build && wrangler pages dev --port 8789",
+    "format": "prettier --write \"src/**/*.{ts,scss}\" \"functions/**/*.ts\" index.html",
+    "db:migrate:local": "wrangler d1 migrations apply traxx --local",
+    "db:seed:local": "wrangler d1 execute traxx --local --file scripts/seed-local.sql",
+    "db:migrate": "wrangler d1 migrations apply traxx --remote",
+    "deploy": "npm run build && wrangler pages deploy --branch main"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@types/pubsub-js": "^1.8.6",
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.2",
+    "sass-embedded": "^1.109.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pubsub-js": "^1.9.5"
+  },
+  "type": "module"
+}

@@ -1,0 +1,36 @@
+/*------------------------------------*\
+  #RESET
+  Box-sizing and a modern reset
+\*------------------------------------*/
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    min-inline-size: 0;
+}
+
+:where(body, h1, h2, h3, p, figure, dialog) {
+    margin: 0;
+}
+
+:where(button, input) {
+    font: inherit;
+    color: inherit;
+}
+
+:where(button) {
+    padding: 0;
+    background: none;
+    border: 0;
+    text-align: start;
+    cursor: pointer;
+}
+
+:where(button:disabled) {
+    cursor: default;
+}
+
+:where(svg) {
+    display: block;
+}

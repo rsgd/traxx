@@ -1,0 +1,16 @@
+@use 'sass:map';
+@use 'settings/settings.z-index' as *;
+
+/*------------------------------------*\
+  #CONFETTI
+  Temporary canvas for the burst when a task is logged, see confetti.ts
+\*------------------------------------*/
+
+.confetti {
+    position: fixed;
+    inset: 0;
+    z-index: map.get($z-index, confetti);
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+}

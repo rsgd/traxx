@@ -1,0 +1,63 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #LOG
+  What was logged on a day: time, icon, task, answer (T/Eintrag)
+\*------------------------------------*/
+
+.log {
+    padding-inline: var(--space-225);
+    border-radius: var(--radius-element);
+    background-color: var(--bg-element);
+}
+
+.log__empty {
+    padding: var(--space-150) var(--space-225);
+    color: var(--text-secondary);
+}
+
+// For parents an entry is a button (.js-entry) that opens its sheet
+.log-entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-150);
+    inline-size: 100%;
+    min-block-size: var(--size-element);
+
+    & + & {
+        border-block-start: 0.0625rem solid var(--line-hair);
+    }
+}
+
+.log-entry__time {
+    flex: 0 0 2.75rem;
+}
+
+// Icon of the task on its color
+.log-entry__chip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--size-chip);
+    block-size: var(--size-chip);
+    border-radius: var(--radius-chip);
+    color: var(--tone-text);
+    background-color: var(--tone-flaeche);
+
+    .icon {
+        inline-size: 1rem;
+        block-size: 1rem;
+    }
+}
+
+.log-entry__label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.log-entry__detail {
+    color: var(--text-secondary);
+    white-space: nowrap;
+}

@@ -1,0 +1,14 @@
+/*------------------------------------*\
+  #STATUS
+  Line below the header while the state is not up to date
+\*------------------------------------*/
+
+.status {
+    padding-block-start: var(--space-100);
+    padding-inline: var(--space-225);
+    color: var(--text-secondary);
+
+    &:empty {
+        display: none;
+    }
+}

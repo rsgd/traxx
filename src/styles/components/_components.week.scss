@@ -1,0 +1,99 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #WEEK
+  Parents: one week of a child. Rows are the tasks, columns the days (T/Zelle)
+\*------------------------------------*/
+
+.week {
+    display: grid;
+    gap: var(--space-50);
+    padding: var(--space-150) var(--space-100) var(--space-150) var(--space-175);
+    border-radius: var(--radius-element);
+    background-color: var(--bg-element);
+}
+
+.week__row {
+    display: grid;
+    grid-template-columns: 6.25rem repeat(7, 1fr);
+    align-items: center;
+    gap: var(--space-50);
+}
+
+.week__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// Weekday above a column, the picked day is shown below the grid
+.week__day {
+    block-size: 2rem;
+    border-radius: var(--radius-chip);
+    color: var(--text-secondary);
+    text-align: center;
+
+    &[aria-pressed="true"] {
+        @include text-style("strong");
+        color: var(--text-primary);
+    }
+
+    &:disabled {
+        color: var(--text-tertiary);
+    }
+}
+
+/**
+ * States:
+ * 1) .is-empty: nothing logged, only a quiet placeholder
+ * 2) .is-other: another answer than the expected one (e.g. "N" for "Nass")
+ * 3) .is-picked: column of the day shown below
+ */
+.week__cell {
+    @include text-style("strong");
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: var(--radius-chip);
+    color: var(--tone-text);
+    background-color: var(--tone-flaeche);
+
+    .icon {
+        inline-size: 1rem;
+        block-size: 1rem;
+    }
+
+    &.is-empty {
+        background-color: var(--bg-element-hover); // [1]
+    }
+
+    &.is-other {
+        color: var(--tone-flaeche);
+        background-color: var(--tone-text); // [2]
+    }
+
+    &.is-picked {
+        outline: 0.09375rem solid var(--text-primary); // [3]
+        outline-offset: -0.09375rem;
+    }
+
+    &:disabled {
+        opacity: 0.35;
+    }
+}
+
+/* Day below the grid */
+
+.admin-day {
+    display: grid;
+    gap: var(--space-50);
+}
+
+.admin-day__open {
+    display: grid;
+    gap: var(--space-50);
+
+    &:empty {
+        display: none;
+    }
+}

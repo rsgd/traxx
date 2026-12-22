@@ -1,0 +1,146 @@
+@use "sass:map";
+@use "settings/settings.z-index" as *;
+@use "settings/settings.tokens" as *;
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #TIMER
+  Fills the screen in the color of the task while a timer runs (T/Timer)
+\*------------------------------------*/
+
+/**
+ * States:
+ * 1) running: the ring fills up, "Fertig" is disabled
+ * 2) .is-finished: check instead of the time, "Fertig" is the dark main action
+ *
+ * `--_progress` (0–100) is set from timer.ts
+ */
+.timer {
+    position: fixed;
+    inset: 0;
+    z-index: map.get($z-index, timer);
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    justify-items: center;
+    gap: var(--space-300);
+    padding: max(var(--space-300), env(safe-area-inset-top)) var(--space-150)
+        calc(var(--space-400) + env(safe-area-inset-bottom) * 0.5);
+    color: var(--tone-text);
+    background-color: var(--tone-flaeche);
+
+    &:focus-visible {
+        outline: none;
+    }
+
+    @include animate() {
+        animation: fade-in 0.2s ease;
+    }
+}
+
+// The page behind must not scroll
+body.is-running {
+    overflow: hidden;
+}
+
+.timer__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    inline-size: 100%;
+    max-inline-size: $max-width;
+    block-size: var(--size-element);
+    padding-inline: var(--space-150);
+}
+
+.timer__title {
+    @include text-style("headline");
+}
+
+.timer__length {
+    color: var(--tone-stark);
+}
+
+.timer__ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-self: center;
+    inline-size: min(16rem, 70vw);
+    aspect-ratio: 1;
+}
+
+// 1. Starts at the top and runs clockwise
+.timer__progress {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg); // [1]
+    fill: none;
+    stroke-width: 6;
+}
+
+.timer__track {
+    stroke: var(--tone-spur);
+}
+
+.timer__arc {
+    stroke: var(--tone-stark);
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - var(--_progress, 0));
+
+    @include animate() {
+        transition: stroke-dashoffset 0.25s linear;
+    }
+}
+
+.timer__circle {
+    display: grid;
+    place-items: center;
+    inline-size: 84%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--tone-kreis);
+}
+
+.timer__time {
+    @include text-style("number");
+}
+
+.timer__check {
+    inline-size: 5rem;
+    block-size: 5rem;
+}
+
+.timer__hint {
+    @include text-style("strong");
+    text-align: center;
+}
+
+.timer__actions {
+    display: grid;
+    gap: var(--space-75);
+    inline-size: 100%;
+    max-inline-size: $max-width;
+}
+
+.timer__done,
+.timer__cancel {
+    display: grid;
+    place-items: center;
+    block-size: var(--size-element);
+    border-radius: var(--radius-element);
+
+    &:focus-visible {
+        outline-color: var(--tone-text);
+    }
+}
+
+.timer__done {
+    color: var(--tone-flaeche);
+    background-color: var(--tone-text); // [2]
+
+    &:disabled {
+        color: var(--tone-stark);
+        background-color: var(--tone-spur); // [1]
+    }
+}

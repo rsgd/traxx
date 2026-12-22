@@ -1,0 +1,72 @@
+/*------------------------------------*\
+  #MAIN
+\*------------------------------------*/
+
+/**
+ * CONTENTS
+ *
+ * SETTINGS (via @use in components)
+ * Tokens...............Design tokens from Figma (dark only), tones per task
+ * Z-Index..............Stacking order
+ *
+ * TOOLS
+ * Mixins...............hover(), text-style(), animate(), glass()
+ * Animations...........Keyframes
+ *
+ * GENERIC
+ * Fonts................Self-hosted Inter
+ * Reset................Box-sizing and modern reset
+ *
+ * ELEMENTS
+ * Root.................Custom properties
+ * Page.................Body and main wrapper
+ *
+ * ATTRIBUTES
+ * Hidden
+ * Tone.................[data-tone]: shades of a task color
+ *
+ * COMPONENTS
+ * UI components using BEM naming
+ *
+ * UTILITIES
+ * Accessibility
+ */
+
+// TOOLS
+@use "tools/tools.animations" as *;
+
+// GENERIC
+@use "generic/generic.fonts" as *;
+@use "generic/generic.reset" as *;
+
+// ELEMENTS
+@use "elements/elements.root" as *;
+@use "elements/elements.page" as *;
+
+// ATTRIBUTES
+@use "attributes/attributes.hidden" as *;
+@use "attributes/attributes.tone" as *;
+
+// COMPONENTS
+@use "components/components.stage" as *;
+@use "components/components.head" as *;
+@use "components/components.dots" as *;
+@use "components/components.status" as *;
+@use "components/components.icon" as *;
+@use "components/components.view" as *;
+@use "components/components.day-nav" as *;
+@use "components/components.task" as *;
+@use "components/components.log" as *;
+@use "components/components.week" as *;
+@use "components/components.tag" as *;
+@use "components/components.nav-filter" as *;
+@use "components/components.btn" as *;
+@use "components/components.field" as *;
+@use "components/components.sheet" as *;
+@use "components/components.options" as *;
+@use "components/components.timer" as *;
+@use "components/components.toast" as *;
+@use "components/components.confetti" as *;
+
+// UTILITIES
+@use "utilities/utilities.accessibility" as *;

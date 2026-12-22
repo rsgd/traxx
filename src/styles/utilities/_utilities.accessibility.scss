@@ -1,0 +1,10 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #ACCESSIBILITY
+\*------------------------------------*/
+
+// Hide an element visually without hiding it from screen readers
+.visually-hidden {
+    @include hide();
+}

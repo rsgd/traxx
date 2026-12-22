@@ -1,0 +1,32 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #VIEW
+  Child or parent view below the header, and the headline of a section
+\*------------------------------------*/
+
+.view {
+    display: grid;
+    gap: var(--space-50);
+    padding-block-start: var(--space-300);
+}
+
+// "PROTOKOLL        7 Einträge" (T/Abschnitt)
+.section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-200);
+    block-size: var(--size-element);
+    margin-block: var(--space-300) var(--space-50);
+    padding-inline: var(--space-225);
+    border-radius: var(--radius-element);
+    background-color: var(--bg-element);
+    @include text-style("headline");
+}
+
+.section__info {
+    @include text-style("body");
+    color: var(--text-secondary);
+    text-transform: none;
+}

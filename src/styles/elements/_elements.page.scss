@@ -1,0 +1,41 @@
+@use "settings/settings.tokens" as *;
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #PAGE
+\*------------------------------------*/
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    @include text-style("body");
+    min-block-size: 100dvh;
+    font-family: $font-family;
+    color: var(--text-primary);
+    background-color: var(--bg-page);
+    font-variant-numeric: tabular-nums; // times and dates line up
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+}
+
+// Main wrapper
+// 1. Space for the floating bar and the home indicator
+.page {
+    max-inline-size: $max-width;
+    margin-inline: auto;
+    padding-block: max(var(--space-200), env(safe-area-inset-top))
+        calc(6rem + env(safe-area-inset-bottom)); // [1]
+    padding-inline: var(--space-100);
+}
+
+:focus {
+    outline: none;
+}
+
+:focus-visible {
+    outline: var(--focus-size) solid var(--focus-color);
+    outline-offset: var(--focus-size);
+}

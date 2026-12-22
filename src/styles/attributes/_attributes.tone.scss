@@ -1,0 +1,14 @@
+@use "settings/settings.tokens" as *;
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #TONE
+  [data-tone] sets the shades of a task color for everything inside:
+  --tone-hauch, --tone-flaeche, --tone-spur, --tone-kreis, --tone-stark, --tone-text
+\*------------------------------------*/
+
+@each $name, $shades in $tones {
+    [data-tone="#{$name}"] {
+        @include create-custom-properties($shades, "tone-");
+    }
+}

@@ -1,0 +1,34 @@
+//*------------------------------------*\
+//    #ANIMATIONS
+//\*------------------------------------*/
+
+@keyframes sheet-in {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes sheet-out {
+    to {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
+// A task button that was just tapped
+@keyframes pop {
+    50% {
+        transform: scale(0.94);
+    }
+}

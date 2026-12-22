@@ -1,0 +1,67 @@
+/*------------------------------------*\
+  #FIELD
+\*------------------------------------*/
+
+// 1. 16px prevents iOS from zooming into the input
+.field {
+    inline-size: 100%;
+    block-size: var(--size-element);
+    padding-inline: var(--space-225);
+    border: 0;
+    border-radius: var(--radius-element);
+    font-size: 1rem; // [1]
+    color: var(--text-primary);
+    background-color: var(--bg-element);
+
+    &::placeholder {
+        color: var(--text-secondary);
+    }
+}
+
+// Native time picker: same look as a text field
+.field[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    text-align: start;
+}
+
+/* Swatches: colors and icons to pick from */
+
+.swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-100);
+    padding-block: var(--space-150);
+}
+
+.swatches--tight {
+    padding-block-end: 0;
+}
+
+// Tag color (--_tag-color) or the surface of a tone ([data-tone])
+.swatches__item {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: var(--radius-tag);
+    background-color: var(--_tag-color, var(--tone-flaeche));
+
+    &[aria-pressed="true"] {
+        outline: 0.09375rem solid var(--text-primary);
+        outline-offset: 0.125rem;
+    }
+}
+
+.swatches__item--icon {
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-tag);
+    block-size: var(--size-tag);
+    color: var(--text-secondary);
+    background-color: var(--bg-element);
+
+    &[aria-pressed="true"] {
+        color: var(--bg-page);
+        background-color: var(--text-primary);
+        outline: none;
+    }
+}

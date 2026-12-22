@@ -1,0 +1,12 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #DOTS
+  The "···" options indicator
+\*------------------------------------*/
+
+.dots {
+    @include text-style("strong");
+    letter-spacing: 0.12em;
+    color: var(--text-secondary);
+}

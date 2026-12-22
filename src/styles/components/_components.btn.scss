@@ -1,0 +1,99 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #BUTTONS AND ROWS
+\*------------------------------------*/
+
+// Grey button, all buttons look the same (no primary/secondary)
+.btn,
+.row {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    block-size: var(--size-element);
+    border-radius: var(--radius-element);
+    background-color: var(--bg-element);
+
+    @include hover() {
+        background-color: var(--bg-element-hover);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+    }
+}
+
+.btn {
+    justify-content: center;
+    padding-inline: var(--space-200);
+}
+
+// The one action that saves a form
+.btn--primary {
+    color: var(--bg-page);
+    background-color: var(--text-primary);
+
+    @include hover() {
+        background-color: var(--text-primary);
+        filter: brightness(0.9);
+    }
+}
+
+.btn--link {
+    color: var(--text-secondary);
+    background-color: transparent;
+
+    @include hover() {
+        color: var(--text-primary);
+        background-color: transparent;
+    }
+}
+
+// Row with a label and an info on the right
+.row {
+    justify-content: space-between;
+    gap: var(--space-150);
+    padding-inline: var(--space-225);
+}
+
+// Task in "Kinder & Aufgaben": icon chip, name, info
+.row--task {
+    padding-inline-start: var(--space-150);
+
+    &.is-archived {
+        opacity: 0.5;
+    }
+}
+
+.row__label {
+    flex: 1;
+}
+
+.row__info {
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+// Child in "Kinder & Aufgaben"
+.person-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: var(--size-element);
+    padding-inline: var(--space-50) var(--space-75);
+    border-radius: var(--radius-element);
+    background-color: var(--bg-element);
+}
+
+// "Archiviert" next to the tag, pushes the ··· to the end
+.person-row__role {
+    flex: 1;
+    padding-inline-end: var(--space-100);
+    color: var(--text-secondary);
+    text-align: end;
+}
+
+.person-row__edit {
+    padding: var(--space-150) var(--space-100);
+    border-radius: var(--radius-tag);
+}

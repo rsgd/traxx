@@ -1,0 +1,176 @@
+import Store from '@ts/traxx/store';
+import { addDays, dateLabel, dayName, timeLabel } from '@ts/traxx/day';
+import { createIcon } from '@ts/traxx/icon';
+import { countLabel, createLog, createSection } from '@ts/traxx/log';
+import { cloneTemplate, fill, firstElement, publish, subscribe } from '@ts/humans/helper';
+import type { Task, TaskStatus } from '@ts/traxx/types';
+
+/**
+ * Child - The child's day: day switcher, one big button per task and the log
+ *
+ * One tap logs a task. Tasks with answers open a sheet first, timer tasks open the timer.
+ * A task that was just logged is locked for its cooldown, shown as a ring that fills up.
+ * Past days only show the log: nothing can be added there.
+ *
+ * Events:
+ * - listens to `store.updated`
+ * - publishes `sheet.requested` and `timer.requested`
+ *
+ * DOM Hooks:
+ * - `.js-child` - the whole view
+ * - `.js-day-nav` - day switcher with `[data-step]`
+ * - `.js-tasks`, `.js-log`
+ * - `.js-task` - one task button
+ */
+export default class Child {
+    static #instance: Child;
+
+    protected ui = {
+        view: '.js-child',
+        nav: '.js-day-nav',
+        tasks: '.js-tasks',
+        log: '.js-log',
+        task: '.js-task',
+    };
+
+    protected store = Store.getInstance();
+    protected view: HTMLElement | null = null;
+    protected nav: HTMLElement | null = null;
+    protected tasks: HTMLElement | null = null;
+    protected log: HTMLElement | null = null;
+
+    protected constructor() {
+        this.init();
+    }
+
+    public static getInstance(): Child {
+        if (!Child.#instance) {
+            Child.#instance = new Child();
+        }
+        return Child.#instance;
+    }
+
+    protected init(): void {
+        this.view = document.querySelector(this.ui.view);
+        this.nav = document.querySelector(this.ui.nav);
+        this.tasks = document.querySelector(this.ui.tasks);
+        this.log = document.querySelector(this.ui.log);
+
+        this.nav?.addEventListener('click', (event) => {
+            const button = (event.target as HTMLElement).closest<HTMLElement>('[data-step]');
+            if (button) this.store.setDay(addDays(this.store.day, Number(button.dataset.step)));
+        });
+
+        this.tasks?.addEventListener('click', (event) => {
+            const button = (event.target as HTMLElement).closest<HTMLElement>(this.ui.task);
+            const task = this.store.task(button?.dataset.task);
+            if (task) this.handleTask(task);
+        });
+
+        subscribe('store.updated', () => this.render());
+        this.render();
+    }
+
+    protected handleTask(task: Task): void {
+        const status = this.store.status(task, this.store.day);
+
+        if (status.state === 'done') {
+            publish('toast.show', { message: `${task.title}: für heute geschafft.` });
+            return;
+        }
+        if (status.state === 'locked') {
+            publish('toast.show', {
+                message: `${task.title} geht wieder in ${this.minutes(status)}.`,
+            });
+            return;
+        }
+
+        if (task.kind === 'choice') {
+            publish('sheet.requested', { name: 'choice', context: { taskId: task.id } });
+        } else if (task.kind === 'timer') {
+            publish('timer.requested', { taskId: task.id });
+        } else {
+            this.store.addEntry(task);
+        }
+    }
+
+    /* Rendering */
+
+    protected render(): void {
+        const me = this.store.me;
+        if (this.view) this.view.hidden = !me;
+        if (!me) return;
+
+        this.renderNav();
+        this.renderTasks();
+        this.renderLog();
+    }
+
+    protected renderNav(): void {
+        const nav = this.nav;
+        if (!nav) return;
+
+        const { day, isToday, firstDay } = this.store;
+        fill(nav, 'name', dayName(day));
+        fill(nav, 'date', dateLabel(day));
+        this.step(nav, -1).disabled = day <= firstDay;
+        this.step(nav, 1).disabled = isToday;
+    }
+
+    protected step(nav: HTMLElement, step: number): HTMLButtonElement {
+        return nav.querySelector(`[data-step="${step}"]`) as HTMLButtonElement;
+    }
+
+    protected renderTasks(): void {
+        const container = this.tasks;
+        if (!container) return;
+
+        // Past days: only what was logged
+        container.hidden = !this.store.isToday;
+        if (container.hidden) return;
+
+        const tasks = this.store.tasksOf(this.store.me?.id);
+        if (!tasks.length) {
+            container.replaceChildren(cloneTemplate('tpl-tasks-empty'));
+            return;
+        }
+
+        container.replaceChildren(...tasks.map((task) => this.createTask(task)));
+    }
+
+    protected createTask(task: Task): HTMLElement {
+        const status = this.store.status(task, this.store.day);
+        const button = firstElement(cloneTemplate('tpl-task'));
+
+        button.dataset.task = task.id;
+        button.dataset.tone = task.color;
+        button.classList.add(`is-${status.state}`);
+        button.style.setProperty('--_progress', String(Math.round(status.progress * 100)));
+        fill(button, 'icon', createIcon(status.state === 'done' ? 'check' : task.icon));
+        fill(button, 'label', task.title);
+        fill(button, 'info', this.info(task, status));
+
+        return button;
+    }
+
+    /** Line below the task name */
+    protected info(task: Task, status: TaskStatus): string {
+        if (status.state === 'done') return 'Geschafft';
+        if (status.state === 'locked') return `Wieder in ${this.minutes(status)}`;
+        if (task.perDay > 1 && status.count) return `${status.count} von ${task.perDay} geschafft`;
+        if (status.last) return `Zuletzt ${timeLabel(status.last.at)}`;
+        return task.perDay ? 'Heute noch offen' : 'Heute noch nicht';
+    }
+
+    protected minutes(status: TaskStatus): string {
+        return `${status.minutesLeft} Min.`;
+    }
+
+    protected renderLog(): void {
+        const entries = this.store.entriesOn(this.store.me?.id, this.store.day);
+        this.log?.replaceChildren(
+            createSection('Protokoll', countLabel(entries.length)),
+            createLog(entries),
+        );
+    }
+}

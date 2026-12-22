@@ -1,0 +1,19 @@
+@use "sass:map";
+@use "settings/settings.tokens" as *;
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #ROOT
+  Custom properties. The app is dark only.
+\*------------------------------------*/
+
+:root {
+    color-scheme: dark;
+
+    @include create-custom-properties($colors);
+    @include create-custom-properties($tag-colors, "tag-");
+    @include create-custom-properties($radius, "radius-");
+    @include create-custom-properties($size, "size-");
+    @include create-custom-properties($space, "space-");
+    @include create-custom-properties($focus-style, "focus-");
+}

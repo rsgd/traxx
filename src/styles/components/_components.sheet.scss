@@ -1,0 +1,178 @@
+@use "settings/settings.tokens" as *;
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #SHEET
+  Bottom sheet on the native <dialog> element
+\*------------------------------------*/
+
+/**
+ * States:
+ * 1) [open] slides in from the bottom
+ * 2) .is-closing slides out, JS closes the dialog on animationend
+ * 3) Sits on top of the iOS keyboard: sheet.ts sets --sheet-keyboard and
+ *    --sheet-viewport from the visual viewport while the keyboard is open
+ */
+.sheet {
+    position: fixed;
+    inset-block: auto var(--sheet-keyboard, 0); // [3]
+    inline-size: 100%;
+    max-inline-size: $max-width;
+    max-block-size: calc(var(--sheet-viewport, 100dvh) * 0.92); // [3]
+    margin-inline: auto;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    color: var(--text-primary);
+    background-color: var(--bg-sheet);
+
+    // Focused programmatically on open, see sheet.ts
+    &:focus-visible {
+        outline: none;
+    }
+
+    &::backdrop {
+        @include glass(1.125rem);
+        background-color: var(--bg-scrim);
+    }
+
+    @include animate() {
+        &[open] {
+            animation: sheet-in 0.25s ease; // [1]
+
+            &::backdrop {
+                animation: fade-in 0.25s ease;
+            }
+        }
+
+        &.is-closing {
+            animation: sheet-out 0.2s ease forwards; // [2]
+
+            &::backdrop {
+                animation: fade-out 0.2s ease forwards;
+            }
+        }
+    }
+}
+
+.sheet__body {
+    display: grid;
+    gap: var(--space-75);
+    padding-inline: var(--space-150);
+    padding-block-end: calc(var(--space-400) + env(safe-area-inset-bottom) * 0.5);
+}
+
+.sheet__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-100);
+    min-block-size: var(--size-element);
+}
+
+.sheet__title {
+    @include text-style("strong");
+    display: flex;
+    align-items: center;
+    gap: var(--space-100);
+}
+
+.sheet__secondary {
+    white-space: nowrap;
+    @include text-style("body");
+    color: var(--text-secondary);
+}
+
+// Labels like "Farbe" or "Art": same style as the sheet title
+.sheet__label {
+    @include text-style("strong");
+    display: block;
+    padding-block: var(--space-225) var(--space-50);
+}
+
+// "Wann war das?"
+.sheet__label--secondary {
+    @include text-style("body");
+    color: var(--text-secondary);
+}
+
+// Running text
+.sheet__text {
+    padding-block-end: var(--space-100);
+
+    a {
+        text-decoration: underline;
+    }
+}
+
+.sheet__text--secondary {
+    padding-block-start: var(--space-150);
+    color: var(--text-secondary);
+}
+
+// Segmented choice (kind, cooldown): one button pressed
+.sheet__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-75);
+}
+
+.choice {
+    display: inline-flex;
+    align-items: center;
+    block-size: var(--size-tag);
+    padding-inline: var(--space-175);
+    border-radius: var(--radius-tag);
+    background-color: var(--bg-element);
+
+    @include hover() {
+        background-color: var(--bg-element-hover);
+    }
+
+    &[aria-pressed="true"] {
+        color: var(--bg-page);
+        background-color: var(--text-primary);
+    }
+}
+
+// In the color of the task (choice sheet): light chips in one row, the picked one dark
+.sheet__choices--tone {
+    flex-wrap: nowrap;
+}
+
+.sheet__choices--tone .choice {
+    flex: 1;
+    justify-content: center;
+    padding-inline: var(--space-50);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    color: var(--tone-text);
+    background-color: var(--tone-hauch);
+
+    &[aria-pressed="true"] {
+        color: var(--text-on-tone);
+        background-color: var(--tone-text);
+    }
+}
+
+.sheet__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-75);
+    padding-block-end: var(--space-300);
+}
+
+.sheet__list {
+    display: grid;
+    gap: var(--space-75);
+}
+
+.sheet__error {
+    color: var(--tag-8);
+}
+
+// Space between content and the action buttons
+.sheet__actions {
+    margin-block-start: var(--space-225);
+}

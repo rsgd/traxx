@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="de">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="color-scheme" content="dark">
+        <meta name="theme-color" content="#0e0e0e">
+        <meta name="robots" content="noindex">
+        <title>TRÄXX</title>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+        <link rel="manifest" href="/manifest.webmanifest">
+        <meta name="application-name" content="TRÄXX">
+        <meta name="apple-mobile-web-app-title" content="TRÄXX">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <script type="module" src="/src/ts/main.ts"></script>
+    </head>
+
+    <body>
+        <!-- Icons: Phosphor (MIT), fill and bold. Used via <use href="#icon-*"> -->
+        <svg class="visually-hidden" aria-hidden="true">
+            <symbol id="icon-drop" viewBox="0 0 256 256"><path d="M174,47.75a254.19,254.19,0,0,0-41.45-38.3,8,8,0,0,0-9.18,0A254.19,254.19,0,0,0,82,47.75C54.51,79.32,40,112.6,40,144a88,88,0,0,0,176,0C216,112.6,201.49,79.32,174,47.75Zm9.85,105.59a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68Z" /></symbol>
+            <symbol id="icon-glas" viewBox="0 0 256 256"><path d="M206,26.69A8,8,0,0,0,200,24H56a8,8,0,0,0-7.94,9l23.15,193A16,16,0,0,0,87.1,240h81.8a16,16,0,0,0,15.89-14.09L207.94,33A8,8,0,0,0,206,26.69ZM191,40,188.1,64H67.9L65,40Z" /></symbol>
+            <symbol id="icon-toilette" viewBox="0 0 256 256"><path d="M60,88H196a4,4,0,0,0,4-4V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V84A4,4,0,0,0,60,88ZM88,48h15.73A8.18,8.18,0,0,1,112,55.47,8,8,0,0,1,104,64H88.27A8.18,8.18,0,0,1,80,56.53,8,8,0,0,1,88,48Zm136,64.06a8,8,0,0,0-8-8.06H40a8,8,0,0,0-8,8.06,96.1,96.1,0,0,0,51.68,85.08l-3.47,24.27a16.43,16.43,0,0,0,1.63,10A16,16,0,0,0,96,240h63.66a16.52,16.52,0,0,0,9.72-3,16,16,0,0,0,6.46-15.23l-3.52-24.6A96.1,96.1,0,0,0,224,112.06ZM96,224l2.93-20.5a96.15,96.15,0,0,0,58.14,0L160,224Z" /></symbol>
+            <symbol id="icon-zahn" viewBox="0 0 256 256"><path d="M168,24H88A56,56,0,0,0,32,79.75c0,42.72,8,75.4,14.7,95.28,8.72,25.8,20.62,45.49,32.64,54A15.67,15.67,0,0,0,88.47,232a16.09,16.09,0,0,0,16-14.9c.85-11.52,5-49.11,23.53-49.11s22.68,37.59,23.53,49.11a16.09,16.09,0,0,0,9.18,13.36,15.69,15.69,0,0,0,15.95-1.41c12-8.53,23.92-28.22,32.64-54C216,155.15,224,122.47,224,79.75A56,56,0,0,0,168,24Zm3,56.57A8,8,0,1,1,165,95.42L128,80.61,91,95.42A8,8,0,1,1,85,80.57L106.46,72,85,63.42A8,8,0,1,1,91,48.57l37,14.81,37-14.81A8,8,0,1,1,171,63.42L149.54,72Z" /></symbol>
+            <symbol id="icon-pille" viewBox="0 0 256 256"><path d="M216.43,39.6a53.27,53.27,0,0,0-75.33,0L39.6,141.09a53.26,53.26,0,0,0,75.32,75.31L216.43,114.91A53.32,53.32,0,0,0,216.43,39.6Zm-11.32,64-50.75,50.74-52.69-52.68,50.75-50.75a37.26,37.26,0,0,1,52.69,52.69ZM189.68,82.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,1,1-11.31-11.32l24-24A8,8,0,0,1,189.68,82.34Z" /></symbol>
+            <symbol id="icon-mond" viewBox="0 0 256 256"><path d="M235.54,150.21a104.84,104.84,0,0,1-37,52.91A104,104,0,0,1,32,120,103.09,103.09,0,0,1,52.88,57.48a104.84,104.84,0,0,1,52.91-37,8,8,0,0,1,10,10,88.08,88.08,0,0,0,109.8,109.8,8,8,0,0,1,10,10Z" /></symbol>
+            <symbol id="icon-sonne" viewBox="0 0 256 256"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm8,24a64,64,0,1,0,64,64A64.07,64.07,0,0,0,128,64ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z" /></symbol>
+            <symbol id="icon-baby" viewBox="0 0 256 256"><path d="M134.16,24.1a4,4,0,0,0-3.56,1.81C120.3,41.48,120,55.79,120,56a8,8,0,0,0,9.68,7.79A8.24,8.24,0,0,0,136,55.68,8,8,0,0,1,144.8,48a8.14,8.14,0,0,1,7.2,8.23,24,24,0,0,1-48-.27c0-.63.09-10.78,5.44-24a4,4,0,0,0-4.59-5.39A104.16,104.16,0,0,0,24.07,131.66C26,186.72,71.23,231,126.32,231.9a104,104,0,0,0,7.84-207.8ZM80,127.91a12,12,0,1,1,12,12A12,12,0,0,1,80,127.91Zm80.27,54.77a61,61,0,0,1-64.54,0,8,8,0,0,1,8.54-13.54,45,45,0,0,0,47.46,0,8,8,0,0,1,8.54,13.54ZM164,139.91a12,12,0,1,1,12-12A12,12,0,0,1,164,139.91Z" /></symbol>
+            <symbol id="icon-glocke" viewBox="0 0 256 256"><path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216Z" /></symbol>
+            <symbol id="icon-check" viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z" /></symbol>
+            <symbol id="icon-plus" viewBox="0 0 256 256"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z" /></symbol>
+            <symbol id="icon-links" viewBox="0 0 256 256"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z" /></symbol>
+            <symbol id="icon-rechts" viewBox="0 0 256 256"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z" /></symbol>
+        </svg>
+
+        <main class="page">
+            <p class="stage js-stage" hidden>Testumgebung · Einträge hier sind nicht echt</p>
+
+            <header class="head">
+                <h1 class="head__title">TRÄXX</h1>
+                <button class="head__who js-who" type="button">
+                    <span class="js-who-label"></span>
+                    <span class="dots" aria-hidden="true">···</span>
+                </button>
+            </header>
+
+            <p class="status js-status" role="status"></p>
+
+            <!-- Child: one day with the tasks and what was logged -->
+            <div class="view js-child" hidden>
+                <nav class="day-nav js-day-nav" aria-label="Tag">
+                    <button class="day-nav__step" type="button" data-step="-1" aria-label="Tag davor">
+                        <svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#icon-links"></use></svg>
+                    </button>
+                    <p class="day-nav__label">
+                        <span class="day-nav__name" data-slot="name"></span>
+                        <span class="day-nav__date" data-slot="date"></span>
+                    </p>
+                    <button class="day-nav__step" type="button" data-step="1" aria-label="Tag danach">
+                        <svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#icon-rechts"></use></svg>
+                    </button>
+                </nav>
+
+                <div class="tasks js-tasks"></div>
+                <div class="js-log"></div>
+            </div>
+
+            <!-- Parents: one week of one child, below it the entries of a day -->
+            <div class="view js-admin" hidden>
+                <nav class="day-nav js-week-nav" aria-label="Woche">
+                    <button class="day-nav__step" type="button" data-step="-1" aria-label="Woche davor">
+                        <svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#icon-links"></use></svg>
+                    </button>
+                    <p class="day-nav__label">
+                        <span class="day-nav__name" data-slot="name"></span>
+                        <span class="day-nav__date" data-slot="date"></span>
+                    </p>
+                    <button class="day-nav__step" type="button" data-step="1" aria-label="Woche danach">
+                        <svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#icon-rechts"></use></svg>
+                    </button>
+                </nav>
+
+                <div class="js-week"></div>
+                <div class="js-admin-day"></div>
+            </div>
+
+            <noscript>
+                <p class="log__empty">TRÄXX braucht JavaScript.</p>
+            </noscript>
+        </main>
+
+        <!-- Parents: switch between the children -->
+        <nav class="nav-filter js-nav" aria-label="Kind" hidden></nav>
+
+        <!-- Timer: fills the screen in the color of the task -->
+        <div class="timer js-timer" role="dialog" aria-modal="true" aria-labelledby="timer-title" tabindex="-1" hidden>
+            <div class="timer__head">
+                <h2 class="timer__title" id="timer-title" data-slot="title"></h2>
+                <span class="timer__length" data-slot="length"></span>
+            </div>
+            <div class="timer__ring">
+                <svg class="timer__progress" viewBox="0 0 240 240" aria-hidden="true">
+                    <circle class="timer__track" cx="120" cy="120" r="114" />
+                    <circle class="timer__arc" cx="120" cy="120" r="114" pathLength="100" />
+                </svg>
+                <span class="timer__circle">
+                    <span class="timer__time" data-slot="time"></span>
+                    <svg class="icon timer__check" viewBox="0 0 256 256" aria-hidden="true" data-slot="check" hidden><use href="#icon-check"></use></svg>
+                </span>
+            </div>
+            <p class="timer__hint" data-slot="hint"></p>
+            <div class="timer__actions">
+                <button class="timer__done js-timer-done" type="button" disabled>Fertig</button>
+                <button class="timer__cancel js-timer-cancel" type="button">Abbrechen</button>
+            </div>
+        </div>
+
+        <dialog class="sheet js-sheet" aria-labelledby="sheet-title" tabindex="-1"></dialog>
+
+        <div class="toast js-toast" role="status" aria-live="polite">
+            <span class="toast__text js-toast-text"></span>
+            <button class="toast__action js-toast-action" type="button" hidden></button>
+        </div>
+
+        <!-- Basics -->
+
+        <template id="tpl-icon">
+            <svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href=""></use></svg>
+        </template>
+
+        <template id="tpl-tag">
+            <span class="tag"></span>
+        </template>
+
+        <template id="tpl-chip">
+            <button class="tag tag--button" type="button"></button>
+        </template>
+
+        <template id="tpl-choice">
+            <button class="choice" type="button" data-action="set" aria-pressed="false"></button>
+        </template>
+
+        <template id="tpl-section">
+            <h2 class="section">
+                <span data-slot="label"></span>
+                <span class="section__info" data-slot="info"></span>
+            </h2>
+        </template>
+
+        <!-- Tasks -->
+
+        <template id="tpl-task">
+            <button class="task js-task" type="button">
+                <span class="task__ring">
+                    <svg class="task__progress" viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="task__track" cx="60" cy="60" r="56" />
+                        <circle class="task__arc" cx="60" cy="60" r="56" pathLength="100" />
+                    </svg>
+                    <span class="task__circle" data-slot="icon"></span>
+                </span>
+                <span class="task__label" data-slot="label"></span>
+                <span class="task__info" data-slot="info"></span>
+            </button>
+        </template>
+
+        <template id="tpl-tasks-empty">
+            <p class="tasks__empty">Hier gibt es noch keine Aufgaben. Die Eltern legen sie an.</p>
+        </template>
+
+        <!-- Log -->
+
+        <template id="tpl-log">
+            <div class="log"></div>
+        </template>
+
+        <template id="tpl-log-entry">
+            <div class="log-entry">
+                <span class="log-entry__time" data-slot="time"></span>
+                <span class="log-entry__chip" data-slot="icon"></span>
+                <span class="log-entry__label" data-slot="label"></span>
+                <span class="log-entry__detail" data-slot="detail"></span>
+            </div>
+        </template>
+
+        <template id="tpl-log-entry-button">
+            <button class="log-entry js-entry" type="button">
+                <span class="log-entry__time" data-slot="time"></span>
+                <span class="log-entry__chip" data-slot="icon"></span>
+                <span class="log-entry__label" data-slot="label"></span>
+                <span class="log-entry__detail" data-slot="detail"></span>
+            </button>
+        </template>
+
+        <template id="tpl-log-empty">
+            <p class="log__empty">Noch keine Einträge.</p>
+        </template>
+
+        <!-- Parents: week -->
+
+        <template id="tpl-week">
+            <div class="week">
+                <div class="week__row" data-slot="head">
+                    <span></span>
+                </div>
+            </div>
+        </template>
+
+        <template id="tpl-week-day">
+            <button class="week__day js-week-day" type="button" aria-pressed="false"></button>
+        </template>
+
+        <template id="tpl-week-row">
+            <div class="week__row">
+                <span class="week__label" data-slot="label"></span>
+            </div>
+        </template>
+
+        <template id="tpl-week-cell">
+            <button class="week__cell js-week-day" type="button" tabindex="-1"></button>
+        </template>
+
+        <template id="tpl-week-empty">
+            <p class="log__empty">Noch keine Kinder angelegt. Über „Eltern ···“ oben geht es zu „Kinder &amp; Aufgaben“.</p>
+        </template>
+
+        <template id="tpl-admin-day">
+            <div class="admin-day">
+                <div data-slot="section"></div>
+                <div class="admin-day__open" data-slot="open"></div>
+                <div data-slot="log"></div>
+                <button class="btn js-entry-add" type="button">Eintrag nachtragen</button>
+            </div>
+        </template>
+
+        <template id="tpl-open-task">
+            <button class="row js-open-task" type="button">
+                <span data-slot="label"></span>
+                <span class="row__info">Noch offen</span>
+            </button>
+        </template>
+
+        <template id="tpl-nav-item">
+            <button class="nav-filter__item" type="button" aria-pressed="false"></button>
+        </template>
+
+        <!-- Sheets -->
+
+        <template id="tpl-sheet-code">
+            <form class="sheet__body" data-form="code">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title">Willkommen bei TRÄXX</h2>
+                </div>
+                <label class="visually-hidden" for="sheet-code">Passwort</label>
+                <input class="field" id="sheet-code" name="code" type="password" autocomplete="current-password" placeholder="Passwort" required>
+                <p class="sheet__error" data-slot="error" role="alert" hidden></p>
+                <button class="btn sheet__actions" type="submit">Weiter</button>
+            </form>
+        </template>
+
+        <template id="tpl-sheet-who">
+            <div class="sheet__body">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title">Wer bist du?</h2>
+                </div>
+                <div class="sheet__chips" data-slot="chips"></div>
+                <p class="sheet__text" data-slot="empty" hidden>Es ist noch niemand angelegt. Das machen die Eltern mit ihrem Passwort.</p>
+                <button class="btn btn--link" type="button" data-action="logout">Abmelden</button>
+            </div>
+        </template>
+
+        <template id="tpl-sheet-menu">
+            <div class="sheet__body">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title" data-slot="title"></h2>
+                    <span data-slot="badge"></span>
+                </div>
+                <button class="btn" type="button" data-action="who" data-slot="who">Jemand anderes</button>
+                <button class="btn" type="button" data-action="manage" data-slot="manage">Kinder &amp; Aufgaben</button>
+                <button class="btn btn--link" type="button" data-action="logout">Abmelden</button>
+                <button class="btn sheet__actions" type="button" data-action="close">Abbrechen</button>
+            </div>
+        </template>
+
+        <template id="tpl-sheet-choice">
+            <div class="sheet__body">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title" data-slot="title"></h2>
+                </div>
+                <div class="options" data-slot="options"></div>
+                <p class="sheet__label sheet__label--secondary">Wann war das?</p>
+                <div class="sheet__choices sheet__choices--tone" data-slot="ago" data-group="ago"></div>
+                <button class="btn sheet__actions" type="button" data-action="close">Abbrechen</button>
+            </div>
+        </template>
+
+        <template id="tpl-option">
+            <button class="option" type="button" data-action="pick">
+                <span data-slot="icon"></span>
+                <span data-slot="label"></span>
+            </button>
+        </template>
+
+        <template id="tpl-sheet-entry">
+            <div class="sheet__body">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title" data-slot="title"></h2>
+                    <span class="sheet__secondary" data-slot="time"></span>
+                </div>
+                <p class="sheet__text sheet__text--secondary" data-slot="text"></p>
+                <button class="btn" type="button" data-action="remove-entry">Eintrag löschen</button>
+                <button class="btn" type="button" data-action="close">Abbrechen</button>
+            </div>
+        </template>
+
+        <template id="tpl-sheet-entry-add">
+            <form class="sheet__body" data-form="entry">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title">Eintrag nachtragen</h2>
+                    <span class="sheet__secondary" data-slot="day"></span>
+                </div>
+                <p class="sheet__label">Aufgabe</p>
+                <div class="sheet__choices" data-slot="tasks" data-group="taskId"></div>
+                <label class="sheet__label" for="sheet-entry-time">Uhrzeit</label>
+                <input class="field" id="sheet-entry-time" name="time" type="time" required>
+                <p class="sheet__label" data-slot="value-label">Antwort</p>
+                <div class="sheet__choices" data-slot="values" data-group="value"></div>
+                <p class="sheet__error" data-slot="error" role="alert" hidden></p>
+                <button class="btn btn--primary sheet__actions" type="submit">Speichern</button>
+                <button class="btn" type="button" data-action="close">Abbrechen</button>
+            </form>
+        </template>
+
+        <template id="tpl-sheet-manage">
+            <div class="sheet__body">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title">Kinder &amp; Aufgaben</h2>
+                </div>
+                <div class="manage" data-slot="list"></div>
+                <button class="btn sheet__actions" type="button" data-action="add-person">Kind hinzufügen</button>
+                <button class="btn" type="button" data-action="close">Fertig</button>
+            </div>
+        </template>
+
+        <template id="tpl-manage-person">
+            <section class="manage__person">
+                <div class="person-row">
+                    <span data-slot="tag"></span>
+                    <span class="person-row__role" data-slot="role" hidden>Archiviert</span>
+                    <button class="person-row__edit" type="button" data-action="edit-person" aria-label="Kind bearbeiten">
+                        <span class="dots" aria-hidden="true">···</span>
+                    </button>
+                </div>
+                <div class="manage__tasks" data-slot="tasks"></div>
+                <button class="btn btn--link" type="button" data-action="add-task">Aufgabe hinzufügen</button>
+            </section>
+        </template>
+
+        <template id="tpl-manage-task">
+            <button class="row row--task" type="button" data-action="edit-task">
+                <span class="log-entry__chip" data-slot="icon"></span>
+                <span class="row__label" data-slot="label"></span>
+                <span class="row__info" data-slot="info"></span>
+            </button>
+        </template>
+
+        <template id="tpl-sheet-person">
+            <form class="sheet__body" data-form="person">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title" data-slot="title"></h2>
+                </div>
+                <label class="visually-hidden" for="sheet-person-name">Name</label>
+                <input class="field" id="sheet-person-name" name="name" autocomplete="off" maxlength="40" placeholder="Name" required>
+                <p class="sheet__label">Farbe</p>
+                <div class="swatches" data-slot="swatches" data-group="color"></div>
+                <p class="sheet__error" data-slot="error" role="alert" hidden></p>
+                <button class="btn btn--primary sheet__actions" type="submit">Speichern</button>
+                <button class="btn" type="button" data-action="archive-person" data-slot="archive"></button>
+                <button class="btn" type="button" data-action="manage">Abbrechen</button>
+            </form>
+        </template>
+
+        <template id="tpl-swatch">
+            <button class="swatches__item" type="button" data-action="set" aria-pressed="false"></button>
+        </template>
+
+        <template id="tpl-icon-pick">
+            <button class="swatches__item swatches__item--icon" type="button" data-action="set" aria-pressed="false"></button>
+        </template>
+
+        <template id="tpl-sheet-task">
+            <form class="sheet__body" data-form="task">
+                <div class="sheet__head">
+                    <h2 class="sheet__title" id="sheet-title" data-slot="title"></h2>
+                    <span data-slot="badge"></span>
+                </div>
+                <label class="visually-hidden" for="sheet-task-title">Name der Aufgabe</label>
+                <input class="field" id="sheet-task-title" name="title" autocomplete="off" maxlength="40" placeholder="Name, z. B. Trinken" required>
+
+                <p class="sheet__label">Symbol und Farbe</p>
+                <div class="swatches swatches--tight" data-slot="icons" data-group="icon"></div>
+                <div class="swatches" data-slot="tones" data-group="color"></div>
+
+                <p class="sheet__label">Art</p>
+                <div class="sheet__choices" data-slot="kinds" data-group="kind"></div>
+
+                <div data-slot="options-block">
+                    <label class="sheet__label" for="sheet-task-options">Antworten</label>
+                    <input class="field" id="sheet-task-options" name="options" autocomplete="off" maxlength="160" placeholder="Mit Komma getrennt, z. B. Klein, Groß">
+                </div>
+
+                <div data-slot="timer-block">
+                    <p class="sheet__label">Dauer</p>
+                    <div class="sheet__choices" data-slot="timers" data-group="timerSec"></div>
+                </div>
+
+                <p class="sheet__label">Wie oft am Tag</p>
+                <div class="sheet__choices" data-slot="per-day" data-group="perDay"></div>
+
+                <p class="sheet__label">Sperrzeit nach dem Eintragen</p>
+                <div class="sheet__choices" data-slot="cooldowns" data-group="cooldownMin"></div>
+
+                <p class="sheet__label">Wer trägt ein</p>
+                <div class="sheet__choices" data-slot="who" data-group="byAdmin"></div>
+                <p class="sheet__text sheet__text--secondary" data-slot="who-hint" hidden>Das Kind sieht diese Aufgabe und ihre Einträge nicht.</p>
+
+                <p class="sheet__error" data-slot="error" role="alert" hidden></p>
+                <button class="btn btn--primary sheet__actions" type="submit">Speichern</button>
+                <button class="btn" type="button" data-action="archive-task" data-slot="archive"></button>
+                <button class="btn" type="button" data-action="manage">Abbrechen</button>
+            </form>
+        </template>
+    </body>
+</html>

@@ -1,0 +1,118 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #TASKS
+  One big button per task, in the color of the task (T/Aufgabe)
+\*------------------------------------*/
+
+// Two columns, a single last task takes the whole row
+.tasks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-50);
+}
+
+.tasks__empty {
+    grid-column: 1 / -1;
+    padding: var(--space-300) var(--space-225);
+    color: var(--text-secondary);
+}
+
+/**
+ * States:
+ * 1) .is-ready: can be tapped, the ring shows how much of the day's number is done
+ * 2) .is-locked: just logged, the ring fills up until the cooldown is over
+ * 3) .is-done: the day's number is reached, check instead of the icon
+ *
+ * `--_progress` (0–100) is set from child.ts
+ */
+.task {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    padding: var(--space-225) var(--space-100);
+    border-radius: var(--radius-element);
+    color: var(--tone-text);
+    background-color: var(--tone-flaeche);
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+
+    &:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
+    @include animate() {
+        &:active {
+            animation: pop 0.2s ease;
+        }
+    }
+}
+
+.task__ring {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-action);
+    block-size: var(--size-action);
+    margin-block-end: var(--space-150);
+}
+
+// 1. Starts at the top and runs clockwise
+.task__progress {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg); // [1]
+    fill: none;
+    stroke-width: 4;
+}
+
+.task__track {
+    stroke: var(--tone-spur);
+}
+
+.task__arc {
+    stroke: var(--tone-stark);
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - var(--_progress, 0));
+
+    // A full or empty ring needs no round cap
+    .is-ready & {
+        opacity: min(1, var(--_progress, 0));
+    }
+}
+
+.task__circle {
+    display: grid;
+    place-items: center;
+    inline-size: calc(var(--size-action) - 1.5rem);
+    block-size: calc(var(--size-action) - 1.5rem);
+    border-radius: 50%;
+    background-color: var(--tone-kreis);
+
+    .icon {
+        inline-size: 2.25rem;
+        block-size: 2.25rem;
+    }
+
+    .is-locked & {
+        background-color: color-mix(in srgb, var(--tone-kreis) 35%, transparent); // [2]
+
+        .icon {
+            opacity: 0.45;
+        }
+    }
+
+    .is-done & {
+        color: var(--tone-flaeche);
+        background-color: var(--tone-text); // [3]
+    }
+}
+
+.task__label {
+    @include text-style("strong");
+}
+
+.task__info {
+    color: var(--tone-stark);
+}

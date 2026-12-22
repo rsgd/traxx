@@ -1,0 +1,41 @@
+@use "tools/tools.mixins" as *;
+
+/*------------------------------------*\
+  #DAY-NAV
+  Switcher for the day (child) or the week (parents): ‹ HEUTE Mo 21.12. › (T/Tageswechsler)
+\*------------------------------------*/
+
+.day-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: var(--size-element);
+    border-radius: var(--radius-element);
+    background-color: var(--bg-element);
+}
+
+.day-nav__step {
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-element);
+    block-size: var(--size-element);
+    border-radius: var(--radius-element);
+
+    &:disabled {
+        color: var(--text-tertiary);
+    }
+}
+
+.day-nav__label {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-100);
+}
+
+.day-nav__name {
+    @include text-style("headline");
+}
+
+.day-nav__date {
+    color: var(--text-secondary);
+}
