@@ -2,9 +2,8 @@ name = "traxx"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-01"
 
-# database_id: nach `npx wrangler d1 create traxx` hier eintragen (lokal reicht der Platzhalter)
 [[d1_databases]]
 binding = "DB"
 database_name = "traxx"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "79b1ff87-23f5-4d09-b11a-319832bc4a12"
 migrations_dir = "migrations"
