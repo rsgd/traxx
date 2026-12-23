@@ -38,4 +38,4 @@ Gleiche Konventionen wie slz-gymro und studio-voile:
 
 - In der D1 `traxx` stehen Gesundheitsdaten von Kindern. Kein `wrangler d1 execute --remote` und kein `npm run db:migrate` ohne ausdrückliches OK im Chat.
 - Migrationen nur abwärtskompatibel (ergänzen, nichts umbenennen oder löschen).
-- Cloudflare Pages baut per Git-Integration: Push auf `main` → Produktion (traxx-en8.pages.dev; `traxx.pages.dev` war vergeben). Vorschau-Deployments für andere Branches sind abgeschaltet, weil es keine eigene Test-Datenbank gibt.
+- Cloudflare Pages baut per Git-Integration: Push auf `main` → Produktion (traxx.raffaelstueken.de, technisch traxx-en8.pages.dev). Vorschau-Deployments für andere Branches sind abgeschaltet, weil es keine eigene Test-Datenbank gibt.
