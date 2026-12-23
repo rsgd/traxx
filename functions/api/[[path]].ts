@@ -61,6 +61,7 @@ const ICONS = [
     'sonne',
     'baby',
     'glocke',
+    'pfote',
     'check',
 ];
 const COLORS = ['cyan', 'violett', 'mint', 'magenta', 'gelb'];

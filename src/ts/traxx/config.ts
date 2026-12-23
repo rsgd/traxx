@@ -27,6 +27,7 @@ export const config = {
         'sonne',
         'baby',
         'glocke',
+        'pfote',
         'check',
     ],
     // Tasks with these icons ask for an amount: their answers fill up like a glass
