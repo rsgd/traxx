@@ -48,6 +48,8 @@ export interface StateData {
     entries: Entry[];
     /** Logged in with the parent password */
     admin?: boolean;
+    /** Logged in with a child's name: its id */
+    me?: string | null;
     /** Set on the test environment */
     stage?: string | null;
 }

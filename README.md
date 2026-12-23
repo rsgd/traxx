@@ -1,6 +1,6 @@
 # TRÄXX
 
-Eine kleine App für die Familie: Kinder erfassen ihre täglichen Aufgaben (Trinken, Toilette, Zähne putzen, Tablette), die Eltern sehen die Woche im Überblick. Es gibt keine Accounts: Die Familie teilt sich ein Passwort, die Eltern haben ein eigenes.
+Eine kleine App für die Familie: Kinder erfassen ihre täglichen Aufgaben (Trinken, Toilette, Zähne putzen, Tablette), die Eltern sehen die Woche im Überblick. Es gibt keine Accounts: Jedes Kind meldet sich mit seinem Vornamen an, die Eltern mit ihrem Passwort.
 
 Die App läuft im Browser und lässt sich auf iPhone und iPad zum Home-Bildschirm hinzufügen.
 
@@ -30,7 +30,7 @@ Voraussetzung: [Node.js](https://nodejs.org) ab Version 22.
 
 ```sh
 npm install
-cp .dev.vars.example .dev.vars   # Passwörter für lokal: 1234 (Familie), eltern (Eltern)
+cp .dev.vars.example .dev.vars   # Passwort für lokal: eltern (Eltern), Kinder: ihr Vorname
 npm run db:migrate:local
 npm run db:seed:local            # Beispieldaten: Hans und Gerda
 npm run dev                      # http://localhost:5174
@@ -43,7 +43,6 @@ Die App läuft auf Cloudflare Pages mit einer D1-Datenbank.
 ```sh
 npx wrangler d1 create traxx     # die ausgegebene database_id in wrangler.toml eintragen
 npm run db:migrate               # Tabellen anlegen
-npx wrangler pages secret put ACCESS_CODE --project-name traxx
 npx wrangler pages secret put ADMIN_PASSWORD --project-name traxx
 ```
 

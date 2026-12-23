@@ -27,6 +27,15 @@
         block-size: 1.75rem;
     }
 
+    // Amounts: filled from the bottom up to --fill (set per answer), like a glass
+    &--fill {
+        background-image: linear-gradient(
+            to top,
+            var(--tone-spur) var(--fill, 0%),
+            transparent var(--fill, 0%)
+        );
+    }
+
     // A single last answer takes the whole row
     &:last-child:nth-child(odd) {
         grid-column: 1 / -1;

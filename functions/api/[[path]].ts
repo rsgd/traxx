@@ -3,18 +3,17 @@
  *
  * Bindings / variables:
  * - DB              D1 database
- * - ACCESS_CODE     Family password for the children (secret)
  * - ADMIN_PASSWORD  Parent password (secret): leads to the parent view
  * - STAGE           Set on the preview ("test"): the app shows a test banner
  *
- * Every request needs the header `X-Access-Code` (family or parent password).
+ * Every request needs the header `X-Access-Code` (URI-encoded): the parent password, or the
+ * first name of a child in any case ("pekka"). A child only gets and changes its own data.
  * Children never see tasks the parents fill in (`by_admin`, e.g. the diaper) nor their entries.
  * Every answer is the full state, so the app always shows what the database holds.
  */
 
 interface Env {
     DB?: D1Database;
-    ACCESS_CODE?: string;
     ADMIN_PASSWORD?: string;
     STAGE?: string;
 }
@@ -25,6 +24,14 @@ interface Ctx {
     db: D1Database;
     /** Logged in with the parent password */
     isAdmin: boolean;
+    /** Logged in with a child's name: that child */
+    personId: string | null;
+    adminPassword: string;
+}
+
+interface PersonRow {
+    id: string;
+    name: string;
 }
 
 interface TaskRow {
@@ -128,7 +135,8 @@ const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
  * Everything the app shows: children, their tasks and the entries of the last weeks
  */
 async function state(ctx: Ctx, status = 200): Promise<Response> {
-    const { db, isAdmin } = ctx;
+    const { db, isAdmin, personId } = ctx;
+    const mine = (id: unknown): boolean => isAdmin || id === personId;
     const from = new Date();
     from.setUTCDate(from.getUTCDate() - DAYS_BACK);
 
@@ -146,16 +154,16 @@ async function state(ctx: Ctx, status = 200): Promise<Response> {
     ]);
 
     const visibleTasks = (tasks.results as unknown as TaskRow[]).filter(
-        (task) => isAdmin || !task.by_admin,
+        (task) => mine(task.person_id) && (isAdmin || !task.by_admin),
     );
     const visibleEntries = (
         entries.results as unknown as (Record<string, unknown> & { hidden: number })[]
-    ).filter((entry) => isAdmin || !entry.hidden);
+    ).filter((entry) => mine(entry.personId) && (isAdmin || !entry.hidden));
 
     return json(
         {
             people: (people.results as unknown as Record<string, unknown>[])
-                .filter((person) => isAdmin || !person.archived)
+                .filter((person) => mine(person.id) && (isAdmin || !person.archived))
                 .map((person) => ({ ...person, archived: Boolean(person.archived) })),
             tasks: visibleTasks
                 .filter((task) => isAdmin || !task.archived)
@@ -179,6 +187,7 @@ async function state(ctx: Ctx, status = 200): Promise<Response> {
                 byAdmin: Boolean(entry.byAdmin),
             })),
             admin: isAdmin,
+            me: personId,
             stage,
         },
         status,
@@ -209,6 +218,9 @@ async function postEntry(ctx: Ctx, request: Request): Promise<Response> {
         .bind(typeof body.taskId === 'string' ? body.taskId : '')
         .first<TaskRow>();
     if (!task || task.archived) return fail(404, 'Diese Aufgabe gibt es nicht mehr.');
+    if (!ctx.isAdmin && task.person_id !== ctx.personId) {
+        return fail(403, 'Das ist nicht deine Aufgabe.');
+    }
     if (task.by_admin && !ctx.isAdmin) return fail(403, 'Das tragen die Eltern ein.');
 
     // The same id again (sent twice while offline) changes nothing
@@ -236,18 +248,19 @@ async function postEntry(ctx: Ctx, request: Request): Promise<Response> {
 async function deleteEntry(ctx: Ctx, id: string): Promise<Response> {
     const entry = await ctx.db
         .prepare(
-            `SELECT e.created_at AS createdAt, t.by_admin AS hidden
+            `SELECT e.created_at AS createdAt, e.person_id AS personId, t.by_admin AS hidden
              FROM entries e JOIN tasks t ON t.id = e.task_id WHERE e.id = ?`,
         )
         .bind(id)
-        .first<{ createdAt: number; hidden: number }>();
+        .first<{ createdAt: number; personId: string; hidden: number }>();
 
     // Already gone: fine, the state tells the rest
     if (!entry) return state(ctx);
 
     if (!ctx.isAdmin) {
         const tooOld = Date.now() - entry.createdAt > UNDO_MINUTES * 60_000;
-        if (entry.hidden || tooOld) return fail(403, 'Das können nur die Eltern ändern.');
+        if (entry.hidden || tooOld || entry.personId !== ctx.personId)
+            return fail(403, 'Das können nur die Eltern ändern.');
     }
 
     await ctx.db.prepare('DELETE FROM entries WHERE id = ?').bind(id).run();
@@ -256,11 +269,23 @@ async function deleteEntry(ctx: Ctx, id: string): Promise<Response> {
 
 /* People (parents only) */
 
+const lower = (text: string): string => text.trim().toLocaleLowerCase('de');
+
+/** The name is the child's password: it has to be unique and must not open the parent view */
+async function nameError(ctx: Ctx, name: string, ownId = ''): Promise<string | null> {
+    if (!name) return 'Bitte gib einen Namen ein.';
+    if (lower(name) === lower(ctx.adminPassword)) return 'Dieser Name geht leider nicht.';
+    const people = await ctx.db.prepare('SELECT id, name FROM people').all<PersonRow>();
+    const taken = people.results.some((p) => p.id !== ownId && lower(p.name) === lower(name));
+    return taken ? 'Diesen Namen gibt es schon.' : null;
+}
+
 /** POST /api/people { name, color } */
 async function postPerson(ctx: Ctx, request: Request): Promise<Response> {
     const body = await readBody(request);
     const name = cleanText(body.name);
-    if (!name) return fail(400, 'Bitte gib einen Namen ein.');
+    const error = await nameError(ctx, name);
+    if (error) return fail(400, error);
 
     await ctx.db
         .prepare('INSERT INTO people (id, name, color) VALUES (?, ?, ?)')
@@ -281,7 +306,8 @@ async function patchPerson(ctx: Ctx, request: Request, id: string): Promise<Resp
     if (!person) return fail(404, 'Dieses Kind gibt es nicht mehr.');
 
     const name = body.name === undefined ? person.name : cleanText(body.name);
-    if (!name) return fail(400, 'Bitte gib einen Namen ein.');
+    const error = name === person.name ? null : await nameError(ctx, name, id);
+    if (error) return fail(400, error);
 
     await ctx.db
         .prepare('UPDATE people SET name = ?, color = ?, archived = ? WHERE id = ?')
@@ -435,19 +461,28 @@ export const onRequest: PagesFunction<Env, 'path'> = async ({ request, env, para
     const method = request.method;
 
     if (!env.DB) return fail(500, 'Datenbank ist nicht verbunden.');
-    if (!env.ACCESS_CODE) return fail(500, 'Passwort ist nicht eingerichtet.');
+    if (!env.ADMIN_PASSWORD) return fail(500, 'Passwort ist nicht eingerichtet.');
 
-    const code = request.headers.get('x-access-code') ?? '';
-    // A parent password equal to the family password would make everyone a parent: then no parents at all
-    const adminPassword =
-        env.ADMIN_PASSWORD && env.ADMIN_PASSWORD !== env.ACCESS_CODE ? env.ADMIN_PASSWORD : '';
-    const isAdmin = Boolean(adminPassword) && (await same(code, adminPassword));
-    if (!isAdmin && !(await same(code, env.ACCESS_CODE))) {
-        return fail(401, 'Falsches Passwort.');
+    let code = request.headers.get('x-access-code') ?? '';
+    try {
+        code = decodeURIComponent(code);
+    } catch {
+        // Not encoded: taken as it is
+    }
+
+    const isAdmin = await same(code, env.ADMIN_PASSWORD);
+    let personId: string | null = null;
+    if (!isAdmin) {
+        const people = await env.DB.prepare(
+            'SELECT id, name FROM people WHERE archived = 0',
+        ).all<PersonRow>();
+        const name = lower(code);
+        personId = (name && people.results.find((p) => lower(p.name) === name)?.id) || null;
+        if (!personId) return fail(401, 'Falsches Passwort.');
     }
 
     stage = env.STAGE ?? null;
-    const ctx: Ctx = { db: env.DB, isAdmin };
+    const ctx: Ctx = { db: env.DB, isAdmin, personId, adminPassword: env.ADMIN_PASSWORD };
 
     try {
         // GET /api/state

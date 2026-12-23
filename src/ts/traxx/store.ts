@@ -280,6 +280,13 @@ export default class Store {
 
     protected apply(data: StateData): void {
         this.data = data;
+        // The password says who it is: a child's name or the parents
+        const me = data.admin ? null : (data.me ?? null);
+        if (me !== this.meId) {
+            this.meId = me;
+            this.shownDay = null;
+            storage.set(config.storageKeys.me, me);
+        }
         this.loaded = true;
         this.state = 'ok';
         this.syncedAt = Date.now();
@@ -340,10 +347,10 @@ export default class Store {
      * Checks a password and loads the state with it
      */
     public async login(code: string): Promise<void> {
-        const data = await this.api.request('GET', 'state', undefined, { 'x-access-code': code });
+        const data = await this.api.request('GET', 'state', undefined, {
+            'x-access-code': encodeURIComponent(code),
+        });
         storage.set(config.storageKeys.code, code);
-        // Another family member may have used this device before
-        if (data.admin) this.setMe(null);
         this.apply(data);
         publish('store.updated');
     }

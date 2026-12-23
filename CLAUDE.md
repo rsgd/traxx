@@ -27,6 +27,7 @@ Gleiche Konventionen wie slz-gymro und studio-voile:
 ## Fachliche Regeln
 
 - Aufgaben mit `by_admin` (z. B. Windel) tragen nur die Eltern ein. Die API liefert sie und ihre Einträge nie an Kinder aus: Das Kind soll die App ohne Scham zeigen können.
+- Anmeldung: Das Eltern-Passwort (`ADMIN_PASSWORD`) führt in die Elternansicht. Ein Kind meldet sich mit seinem Vornamen an (Groß-/Kleinschreibung egal) und bekommt nur die eigenen Daten. Namen sind deshalb eindeutig. Wird ein Kind umbenannt, muss es sich neu anmelden.
 - Kinder dürfen nur eintragen und kurz danach zurücknehmen (`UNDO_MINUTES` in der API). Alles andere nur mit dem Eltern-Passwort.
 - Der Tag wechselt um 3 Uhr (`config.dayStartsAt`). Den Tag eines Eintrags bestimmt das Gerät (`day.ts`).
 - Einträge gehen zuerst aufs Gerät und dann an den Server (`store.ts`, Warteschlange `pending`). Die ID vergibt das Gerät, doppelt gesendete Einträge sind harmlos.

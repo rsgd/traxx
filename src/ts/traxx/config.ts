@@ -29,6 +29,8 @@ export const config = {
         'glocke',
         'check',
     ],
+    // Tasks with these icons ask for an amount: their answers fill up like a glass
+    fillIcons: ['drop', 'glas'] as string[],
     tones: ['cyan', 'violett', 'mint', 'magenta', 'gelb'] as Tone[],
     kinds: [
         { key: 'tap', label: 'Antippen' },

@@ -46,7 +46,7 @@ export default class Api {
         const response = await this.send(path, {
             method,
             headers: {
-                'x-access-code': storage.get(config.storageKeys.code) ?? '',
+                'x-access-code': encodeURIComponent(storage.get(config.storageKeys.code) ?? ''),
                 ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
                 ...headers,
             },

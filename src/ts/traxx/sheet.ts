@@ -278,9 +278,17 @@ export default class Sheet {
         firstElement(fragment).dataset.tone = task.color;
         fill(fragment, 'title', task.title);
         slot(fragment, 'options')?.replaceChildren(
-            ...task.options.map((option) => {
+            ...task.options.map((option, index) => {
                 const button = firstElement(cloneTemplate('tpl-option'));
                 button.dataset.value = option;
+                // Amounts: each answer is filled a bit more than the one before
+                if (config.fillIcons.includes(task.icon)) {
+                    button.classList.add('option--fill');
+                    button.style.setProperty(
+                        '--fill',
+                        `${Math.round(((index + 1) / task.options.length) * 100)}%`,
+                    );
+                }
                 fill(button, 'icon', createIcon(task.icon));
                 fill(button, 'label', option);
                 return button;
