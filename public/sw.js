@@ -87,3 +87,31 @@ self.addEventListener('fetch', (event) => {
         ),
     );
 });
+
+/* Reminders: the worker in cron/ sends { title, body } */
+
+self.addEventListener('push', (event) => {
+    let data = {};
+    try {
+        data = event.data?.json() ?? {};
+    } catch {
+        // Not ours: still has to show something, the system demands it
+    }
+    event.waitUntil(
+        self.registration.showNotification(data.title || 'TRÄXX', {
+            body: data.body || '',
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
+        }),
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+            const open = windows.find((client) => 'focus' in client);
+            return open ? open.focus() : self.clients.openWindow('/');
+        }),
+    );
+});

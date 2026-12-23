@@ -1,0 +1,20 @@
+# Reminder worker: runs every five minutes and sends push messages for tasks that are still open.
+# Deployed by hand: npm run deploy:cron (Pages only builds the app itself)
+name = "traxx-cron"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[vars]
+TIME_ZONE = "Europe/Berlin"
+VAPID_SUBJECT = "https://traxx.raffaelstueken.de"
+
+# Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (npx wrangler secret put … --config cron/wrangler.toml)
+
+[[d1_databases]]
+binding = "DB"
+database_name = "traxx"
+database_id = "79b1ff87-23f5-4d09-b11a-319832bc4a12"
+migrations_dir = "../migrations"

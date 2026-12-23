@@ -1,6 +1,6 @@
 {
   "name": "traxx",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "TRÄXX: Kinder erfassen ihre täglichen Aufgaben (Trinken, Toilette, Zähne, Tablette), Eltern sehen die Woche.",
   "license": "MIT",
@@ -13,12 +13,14 @@
     "dev": "npm run build && concurrently -k -n vite,api \"npm:dev:vite\" \"npm:dev:api\"",
     "dev:vite": "vite",
     "dev:api": "wrangler pages dev --port 8789",
-    "build": "tsc && tsc -p functions && vite build",
+    "build": "tsc && tsc -p functions && tsc -p cron && vite build",
     "preview": "npm run build && wrangler pages dev --port 8789",
     "format": "prettier --write \"src/**/*.{ts,scss}\" \"functions/**/*.ts\" index.html",
     "db:migrate:local": "wrangler d1 migrations apply traxx --local",
     "db:seed:local": "wrangler d1 execute traxx --local --file scripts/seed-local.sql",
     "db:migrate": "wrangler d1 migrations apply traxx --remote",
+    "deploy:cron": "wrangler deploy --config cron/wrangler.toml",
+    "dev:cron": "wrangler dev --config cron/wrangler.toml --test-scheduled --port 8790 --persist-to .wrangler/state",
     "deploy": "npm run build && wrangler pages deploy --branch main"
   },
   "devDependencies": {
@@ -35,6 +37,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "pubsub-js": "^1.9.5"
   },
   "type": "module"

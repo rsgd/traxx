@@ -55,6 +55,7 @@ export const config = {
         state: 'traxx-state', // last known state, for offline use
         pending: 'traxx-pending', // changes that have not reached the server yet
         greeting: 'traxx-greeting',
+        push: 'traxx-push', // endpoint this device gets reminders on
     },
 } as const;
 

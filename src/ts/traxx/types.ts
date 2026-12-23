@@ -26,6 +26,10 @@ export interface Task {
     timerSec: number;
     /** Filled in by the parents, invisible for the child */
     byAdmin: boolean;
+    /** Times of day ("08:00"): the first expects one entry by then, the second two, … */
+    remindAt: string[];
+    /** Who gets the reminder */
+    remindWho: 'child' | 'parents' | 'both';
     sort: number;
     archived: boolean;
 }
@@ -50,6 +54,8 @@ export interface StateData {
     admin?: boolean;
     /** Logged in with a child's name: its id */
     me?: string | null;
+    /** Public key for push messages, missing = no reminders on this server */
+    pushKey?: string | null;
     /** Set on the test environment */
     stage?: string | null;
 }

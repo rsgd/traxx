@@ -1,6 +1,7 @@
 import Store from '@ts/traxx/store';
 import { ApiError } from '@ts/traxx/api';
 import { config } from '@ts/traxx/config';
+import Push from '@ts/traxx/push';
 import { dateLabel, momentOn, timeLabel, today } from '@ts/traxx/day';
 import { createIcon, createTag } from '@ts/traxx/icon';
 import { detailOf } from '@ts/traxx/log';
@@ -266,6 +267,10 @@ export default class Sheet {
         this.toggle(fragment, 'who', !isAdmin && this.store.people.length > 1);
         this.toggle(fragment, 'manage', isAdmin);
 
+        const push = Push.getInstance();
+        this.toggle(fragment, 'push', push.canEnable);
+        fill(fragment, 'push-hint', push.hint);
+
         return fragment;
     }
 
@@ -449,6 +454,8 @@ export default class Sheet {
         if (title) title.value = task?.title ?? '';
         const options = fragment.querySelector<HTMLInputElement>('[name="options"]');
         if (options) options.value = task?.options.join(', ') ?? '';
+        const remindAt = fragment.querySelector<HTMLInputElement>('[name="remindAt"]');
+        if (remindAt) remindAt.value = task?.remindAt?.join(', ') ?? '';
 
         this.form = {
             icon: task?.icon ?? config.icons[0],
@@ -513,6 +520,16 @@ export default class Sheet {
         );
         this.fillGroup(
             fragment,
+            'remindWho',
+            [
+                { value: 'child', label: 'Kind' },
+                { value: 'parents', label: 'Eltern' },
+                { value: 'both', label: 'Beide' },
+            ],
+            task?.remindWho ?? 'child',
+        );
+        this.fillGroup(
+            fragment,
             'byAdmin',
             [
                 { value: '0', label: 'Kind' },
@@ -537,6 +554,8 @@ export default class Sheet {
         this.toggle(root, 'options-block', this.form.kind === 'choice');
         this.toggle(root, 'timer-block', this.form.kind === 'timer');
         this.toggle(root, 'who-hint', this.form.byAdmin === '1');
+        // What the parents fill in never reminds the child
+        this.toggle(root, 'remind-who', this.form.byAdmin !== '1');
     }
 
     /* Choice groups */
@@ -596,7 +615,12 @@ export default class Sheet {
                 break;
             case 'logout':
                 this.close(true);
+                await Push.getInstance().disable();
                 this.store.logout();
+                break;
+            case 'push':
+                this.close();
+                await Push.getInstance().enable();
                 break;
             case 'choose':
                 this.store.setMe(personId ?? null);
@@ -687,7 +711,7 @@ export default class Sheet {
                 break;
             }
             case 'task':
-                await this.submitTask(text('title'), text('options'));
+                await this.submitTask(text('title'), text('options'), text('remindAt'));
                 break;
         }
     }
@@ -728,7 +752,19 @@ export default class Sheet {
         this.store.addEntry(task, value, at, day);
     }
 
-    protected async submitTask(title: string, options: string): Promise<void> {
+    protected async submitTask(title: string, options: string, remind: string): Promise<void> {
+        // "8", "8.30", "08:00" → "08:00"
+        const remindAt: string[] = [];
+        for (const part of remind.split(/[,;\s]+/).filter(Boolean)) {
+            const match = /^(\d{1,2})(?:[:.](\d{2}))?$/.exec(part);
+            const time = match ? `${match[1].padStart(2, '0')}:${match[2] ?? '00'}` : '';
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+                if (this.dialog) fill(this.dialog, 'error', `„${part}“ ist keine Uhrzeit.`);
+                return;
+            }
+            remindAt.push(time);
+        }
+
         const payload = {
             personId: this.context.personId,
             title,
@@ -743,6 +779,8 @@ export default class Sheet {
             cooldownMin: Number(this.form.cooldownMin),
             timerSec: Number(this.form.timerSec),
             byAdmin: this.form.byAdmin === '1',
+            remindAt,
+            remindWho: this.form.byAdmin === '1' ? 'parents' : this.form.remindWho,
         };
 
         const id = this.context.taskId;

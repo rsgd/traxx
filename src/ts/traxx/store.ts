@@ -88,6 +88,11 @@ export default class Store {
         return this.data.stage ?? null;
     }
 
+    /** Public key for push messages, null = this server sends no reminders */
+    public get pushKey(): string | null {
+        return this.data.pushKey ?? null;
+    }
+
     public get hasCode(): boolean {
         return Boolean(storage.get(config.storageKeys.code));
     }

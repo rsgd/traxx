@@ -4,6 +4,7 @@
  * Bindings / variables:
  * - DB              D1 database
  * - ADMIN_PASSWORD  Parent password (secret): leads to the parent view
+ * - VAPID_PUBLIC_KEY  Public key for push messages; the reminder worker (cron/) holds the private one
  * - STAGE           Set on the preview ("test"): the app shows a test banner
  *
  * Every request needs the header `X-Access-Code` (URI-encoded): the parent password, or the
@@ -16,6 +17,7 @@ interface Env {
     DB?: D1Database;
     ADMIN_PASSWORD?: string;
     STAGE?: string;
+    VAPID_PUBLIC_KEY?: string;
 }
 
 type Body = Record<string, unknown>;
@@ -48,6 +50,9 @@ interface TaskRow {
     by_admin: number;
     sort: number;
     archived: number;
+    // Missing until migration 0002 has run
+    remind_at?: string;
+    remind_who?: string;
 }
 
 // Keep in sync with config.ts in the frontend
@@ -66,11 +71,14 @@ const ICONS = [
 ];
 const COLORS = ['cyan', 'violett', 'mint', 'magenta', 'gelb'];
 const KINDS = ['tap', 'choice', 'timer'];
+const REMIND_WHO = ['child', 'parents', 'both'];
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TAG_COLORS = 24;
 const DAYS_BACK = 42; // entries the app gets: six weeks
 const UNDO_MINUTES = 15; // children may remove their own entry this long
 
 let stage: string | null = null;
+let pushKey: string | null = null;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[a-zA-Z0-9-]{1,64}$/;
 
@@ -130,6 +138,14 @@ const cleanOptions = (value: unknown): string[] | null =>
               .slice(0, 6)
         : null;
 
+/** Times of day ("08:00"), sorted: the first expects one entry, the second two, … */
+const cleanTimes = (value: unknown): string[] | null =>
+    Array.isArray(value)
+        ? [...new Set(value.filter((t): t is string => typeof t === 'string' && TIME.test(t)))]
+              .sort()
+              .slice(0, 4)
+        : null;
+
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 
 /**
@@ -180,6 +196,8 @@ async function state(ctx: Ctx, status = 200): Promise<Response> {
                     cooldownMin: task.cooldown_min,
                     timerSec: task.timer_sec,
                     byAdmin: Boolean(task.by_admin),
+                    remindAt: parseOptions(task.remind_at ?? '[]'),
+                    remindWho: task.remind_who ?? 'child',
                     sort: task.sort,
                     archived: Boolean(task.archived),
                 })),
@@ -189,6 +207,7 @@ async function state(ctx: Ctx, status = 200): Promise<Response> {
             })),
             admin: isAdmin,
             me: personId,
+            pushKey,
             stage,
         },
         status,
@@ -336,6 +355,8 @@ interface TaskInput {
     timerSec: number;
     byAdmin: boolean;
     archived: boolean;
+    remindAt: string[];
+    remindWho: string;
 }
 
 /** Fields of a task from the request; missing ones fall back to `base` */
@@ -351,6 +372,8 @@ function readTask(body: Body, base: TaskInput): TaskInput | string {
         timerSec: cleanInt(body.timerSec, 10, 3600) ?? base.timerSec,
         byAdmin: typeof body.byAdmin === 'boolean' ? body.byAdmin : base.byAdmin,
         archived: typeof body.archived === 'boolean' ? body.archived : base.archived,
+        remindAt: cleanTimes(body.remindAt) ?? base.remindAt,
+        remindWho: cleanOneOf(body.remindWho, REMIND_WHO) ?? base.remindWho,
     };
 
     if (!task.title) return 'Bitte gib der Aufgabe einen Namen.';
@@ -380,6 +403,8 @@ async function postTask(ctx: Ctx, request: Request): Promise<Response> {
         timerSec: 120,
         byAdmin: false,
         archived: false,
+        remindAt: [],
+        remindWho: 'child',
     });
     if (typeof task === 'string') return fail(400, task);
 
@@ -391,8 +416,8 @@ async function postTask(ctx: Ctx, request: Request): Promise<Response> {
     await ctx.db
         .prepare(
             `INSERT INTO tasks (id, person_id, title, icon, color, kind, options, per_day,
-                                cooldown_min, timer_sec, by_admin, sort)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                cooldown_min, timer_sec, by_admin, sort, remind_at, remind_who)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
             crypto.randomUUID(),
@@ -407,6 +432,8 @@ async function postTask(ctx: Ctx, request: Request): Promise<Response> {
             task.timerSec,
             Number(task.byAdmin),
             (last?.sort ?? 0) + 1,
+            JSON.stringify(task.remindAt),
+            task.remindWho,
         )
         .run();
 
@@ -429,13 +456,16 @@ async function patchTask(ctx: Ctx, request: Request, id: string): Promise<Respon
         timerSec: row.timer_sec,
         byAdmin: Boolean(row.by_admin),
         archived: Boolean(row.archived),
+        remindAt: parseOptions(row.remind_at ?? '[]'),
+        remindWho: row.remind_who ?? 'child',
     });
     if (typeof task === 'string') return fail(400, task);
 
     await ctx.db
         .prepare(
             `UPDATE tasks SET title = ?, icon = ?, color = ?, kind = ?, options = ?, per_day = ?,
-                              cooldown_min = ?, timer_sec = ?, by_admin = ?, archived = ?
+                              cooldown_min = ?, timer_sec = ?, by_admin = ?, archived = ?,
+                              remind_at = ?, remind_who = ?
              WHERE id = ?`,
         )
         .bind(
@@ -449,10 +479,49 @@ async function patchTask(ctx: Ctx, request: Request, id: string): Promise<Respon
             task.timerSec,
             Number(task.byAdmin),
             Number(task.archived),
+            JSON.stringify(task.remindAt),
+            task.remindWho,
             id,
         )
         .run();
 
+    return state(ctx);
+}
+
+/* Push messages */
+
+/** POST /api/push { endpoint, keys: { p256dh, auth } } - this device wants reminders */
+async function postPush(ctx: Ctx, request: Request): Promise<Response> {
+    const body = await readBody(request);
+    const keys = (body.keys && typeof body.keys === 'object' ? body.keys : {}) as Body;
+    const endpoint = typeof body.endpoint === 'string' ? body.endpoint : '';
+    const p256dh = typeof keys.p256dh === 'string' ? keys.p256dh : '';
+    const auth = typeof keys.auth === 'string' ? keys.auth : '';
+    if (!/^https:\/\/.{1,1000}$/.test(endpoint) || !p256dh || !auth || p256dh.length > 200) {
+        return fail(400, 'Ungültige Anmeldung für Erinnerungen.');
+    }
+
+    // The device belongs to whoever is logged in now: a child, or the parents (NULL)
+    await ctx.db
+        .prepare(
+            `INSERT INTO push_subs (endpoint, p256dh, auth, person_id, created_at)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
+                                                  person_id = excluded.person_id`,
+        )
+        .bind(endpoint, p256dh, auth.slice(0, 100), ctx.personId, Date.now())
+        .run();
+
+    return state(ctx, 201);
+}
+
+/** DELETE /api/push { endpoint } */
+async function deletePush(ctx: Ctx, request: Request): Promise<Response> {
+    const body = await readBody(request);
+    await ctx.db
+        .prepare('DELETE FROM push_subs WHERE endpoint = ?')
+        .bind(typeof body.endpoint === 'string' ? body.endpoint : '')
+        .run();
     return state(ctx);
 }
 
@@ -483,6 +552,7 @@ export const onRequest: PagesFunction<Env, 'path'> = async ({ request, env, para
     }
 
     stage = env.STAGE ?? null;
+    pushKey = env.VAPID_PUBLIC_KEY ?? null;
     const ctx: Ctx = { db: env.DB, isAdmin, personId, adminPassword: env.ADMIN_PASSWORD };
 
     try {
@@ -492,6 +562,10 @@ export const onRequest: PagesFunction<Env, 'path'> = async ({ request, env, para
         // POST /api/entries  |  DELETE /api/entries/:id
         if (resource === 'entries' && !a && method === 'POST') return await postEntry(ctx, request);
         if (resource === 'entries' && a && method === 'DELETE') return await deleteEntry(ctx, a);
+
+        // POST /api/push  |  DELETE /api/push
+        if (resource === 'push' && method === 'POST') return await postPush(ctx, request);
+        if (resource === 'push' && method === 'DELETE') return await deletePush(ctx, request);
 
         // Everything below: parents only
         if (!isAdmin) return fail(403, 'Das können nur die Eltern.');

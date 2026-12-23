@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 – 2026-12-23
+
+- Anmeldung: Kinder mit ihrem Vornamen, Eltern mit Passwort; jedes Kind sieht nur die eigenen Daten
+- Mengen-Aufgaben: Antworten sind unterschiedlich hoch gefüllt
+- Erinnerungen per Mitteilung, wenn eine Aufgabe zu einer Uhrzeit noch fehlt (Kind, Eltern oder beide)
+- Neues Symbol: Pfote
+
 ## 0.1.0 – 2026-12-22
 
 Erste Version.

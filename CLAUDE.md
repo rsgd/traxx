@@ -10,6 +10,8 @@ npm run build            # tsc (Frontend + Functions) und vite build nach dist/
 npm run preview          # Build lokal mit Wrangler auf 8789
 npm run db:migrate:local # Tabellen in der lokalen D1 anlegen
 npm run db:seed:local    # Beispieldaten (Hans, Gerda) in die lokale D1
+npm run dev:cron         # Erinnerungs-Worker lokal (8790), auslösen: curl "localhost:8790/__scheduled?cron=*"
+npm run deploy:cron      # Erinnerungs-Worker veröffentlichen (nicht Teil des Pages-Deploys)
 ```
 
 ## Konventionen
@@ -31,6 +33,7 @@ Gleiche Konventionen wie slz-gymro und studio-voile:
 - Kinder dürfen nur eintragen und kurz danach zurücknehmen (`UNDO_MINUTES` in der API). Alles andere nur mit dem Eltern-Passwort.
 - Der Tag wechselt um 3 Uhr (`config.dayStartsAt`). Den Tag eines Eintrags bestimmt das Gerät (`day.ts`).
 - Einträge gehen zuerst aufs Gerät und dann an den Server (`store.ts`, Warteschlange `pending`). Die ID vergibt das Gerät, doppelt gesendete Einträge sind harmlos.
+- Erinnerungen: `remind_at` einer Aufgabe sind Uhrzeiten; die erste erwartet bis dahin einen Eintrag des Tages, die zweite zwei usw. Der Worker in `cron/` prüft alle fünf Minuten (Zeitzone `TIME_ZONE`) und schickt Web Push an die Geräte des Kindes und/oder der Eltern (`remind_who`, `push_subs.person_id` NULL = Eltern). Eltern-Aufgaben (`by_admin`) erinnern nie das Kind. `DAY_STARTS_AT` in `cron/index.ts` mit `config.dayStartsAt` synchron halten.
 - Aufgaben und Kinder werden archiviert, nie gelöscht.
 - Listen in `config.ts` (Icons, Farben, Arten) mit `ICONS`, `COLORS`, `KINDS` in `functions/api/[[path]].ts` synchron halten.
 

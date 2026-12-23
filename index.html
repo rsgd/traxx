@@ -281,6 +281,8 @@
                 </div>
                 <button class="btn" type="button" data-action="who" data-slot="who">Jemand anderes</button>
                 <button class="btn" type="button" data-action="manage" data-slot="manage">Kinder &amp; Aufgaben</button>
+                <button class="btn" type="button" data-action="push" data-slot="push">Erinnerungen einschalten</button>
+                <p class="sheet__text sheet__text--secondary" data-slot="push-hint" hidden></p>
                 <button class="btn btn--link" type="button" data-action="logout">Abmelden</button>
                 <button class="btn sheet__actions" type="button" data-action="close">Abbrechen</button>
             </div>
@@ -427,6 +429,11 @@
                 <p class="sheet__label">Wer trägt ein</p>
                 <div class="sheet__choices" data-slot="who" data-group="byAdmin"></div>
                 <p class="sheet__text sheet__text--secondary" data-slot="who-hint" hidden>Das Kind sieht diese Aufgabe und ihre Einträge nicht.</p>
+
+                <label class="sheet__label" for="sheet-task-remind">Erinnern, wenn es fehlt</label>
+                <input class="field" id="sheet-task-remind" name="remindAt" autocomplete="off" inputmode="numeric" maxlength="40" placeholder="Uhrzeiten, z. B. 08:00, 20:00">
+                <p class="sheet__text sheet__text--secondary">Die erste Uhrzeit erinnert, wenn bis dahin kein Eintrag da ist, die zweite, wenn es weniger als zwei sind.</p>
+                <div class="sheet__choices" data-slot="remind-who" data-group="remindWho"></div>
 
                 <p class="sheet__error" data-slot="error" role="alert" hidden></p>
                 <button class="btn btn--primary sheet__actions" type="submit">Speichern</button>

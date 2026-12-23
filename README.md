@@ -20,6 +20,7 @@ Die App läuft im Browser und lässt sich auf iPhone und iPad zum Home-Bildschir
 - **Wochenraster** pro Kind: Aufgaben als Zeilen, Tage als Spalten.
 - **Tagesprotokoll:** Einträge nachtragen und löschen.
 - **Eigene Aufgaben:** Aufgaben, die die Eltern eintragen (z. B. Windel trocken/nass), sieht das Kind nicht.
+- **Erinnerungen:** Pro Aufgabe lassen sich Uhrzeiten festlegen. Fehlt bis dahin der Eintrag, bekommt das Gerät des Kindes, der Eltern oder beide eine Mitteilung. Dafür muss die App auf dem Home-Bildschirm liegen und „Erinnerungen einschalten“ im Menü (···) angetippt sein.
 - **Kinder & Aufgaben:** Kinder anlegen, Aufgaben mit Symbol, Farbe, Art, Antworten, Anzahl pro Tag, Sperrzeit und Timer-Dauer einrichten. Archivieren statt löschen.
 
 Der Tag wechselt um 3 Uhr nachts.
@@ -44,6 +45,15 @@ Die App läuft auf Cloudflare Pages mit einer D1-Datenbank.
 npx wrangler d1 create traxx     # die ausgegebene database_id in wrangler.toml eintragen
 npm run db:migrate               # Tabellen anlegen
 npx wrangler pages secret put ADMIN_PASSWORD --project-name traxx
+```
+
+Für Erinnerungen braucht es ein Schlüsselpaar (`npx web-push generate-vapid-keys`) und den Worker in `cron/`:
+
+```sh
+npx wrangler pages secret put VAPID_PUBLIC_KEY --project-name traxx
+npx wrangler secret put VAPID_PUBLIC_KEY --config cron/wrangler.toml
+npx wrangler secret put VAPID_PRIVATE_KEY --config cron/wrangler.toml
+npm run deploy:cron
 ```
 
 Das Pages-Projekt ist mit dem Git-Repository verbunden: Ein Push auf `main` baut (`npm run build`, Ausgabe `dist`) und veröffentlicht. Datenbank-Änderungen (`migrations/`) werden von Hand mit `npm run db:migrate` eingespielt.
