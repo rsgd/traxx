@@ -391,6 +391,7 @@ export default class Sheet {
                 fill(row, 'icon', createIcon(task.icon));
                 fill(row, 'label', task.title);
                 fill(row, 'info', this.taskInfo(task));
+                this.toggle(row, 'bell', !task.archived && task.remindAt.length > 0);
                 return row;
             }),
         );
@@ -454,8 +455,7 @@ export default class Sheet {
         if (title) title.value = task?.title ?? '';
         const options = fragment.querySelector<HTMLInputElement>('[name="options"]');
         if (options) options.value = task?.options.join(', ') ?? '';
-        const remindAt = fragment.querySelector<HTMLInputElement>('[name="remindAt"]');
-        if (remindAt) remindAt.value = task?.remindAt?.join(', ') ?? '';
+        for (const time of task?.remindAt ?? []) this.addTime(fragment, time);
 
         this.form = {
             icon: task?.icon ?? config.icons[0],
@@ -547,6 +547,19 @@ export default class Sheet {
         this.updateTaskForm(fragment);
 
         return fragment;
+    }
+
+    /** One more time field for the reminders, up to `config.maxReminders` */
+    protected addTime(root: ParentNode, time = ''): HTMLInputElement | null {
+        const list = slot(root, 'remind-times');
+        if (!list || list.children.length >= config.maxReminders) return null;
+
+        const row = firstElement(cloneTemplate('tpl-remind-time'));
+        const input = row.querySelector<HTMLInputElement>('input');
+        if (input) input.value = time;
+        list.append(row);
+        this.toggle(root, 'add-time', list.children.length < config.maxReminders);
+        return input;
     }
 
     /** Shows only the fields that matter for the picked kind */
@@ -651,6 +664,13 @@ export default class Sheet {
             case 'edit-task':
                 this.open('task', { taskId });
                 break;
+            case 'add-time':
+                if (this.dialog) this.addTime(this.dialog)?.focus();
+                break;
+            case 'remove-time':
+                button.closest('.times__row')?.remove();
+                if (this.dialog) this.toggle(this.dialog, 'add-time', true);
+                break;
             case 'archive-person':
                 await this.archive(
                     'people',
@@ -711,7 +731,11 @@ export default class Sheet {
                 break;
             }
             case 'task':
-                await this.submitTask(text('title'), text('options'), text('remindAt'));
+                await this.submitTask(
+                    text('title'),
+                    text('options'),
+                    data.getAll('remindAt').map(String),
+                );
                 break;
         }
     }
@@ -752,18 +776,9 @@ export default class Sheet {
         this.store.addEntry(task, value, at, day);
     }
 
-    protected async submitTask(title: string, options: string, remind: string): Promise<void> {
-        // "8", "8.30", "08:00" → "08:00"
-        const remindAt: string[] = [];
-        for (const part of remind.split(/[,;\s]+/).filter(Boolean)) {
-            const match = /^(\d{1,2})(?:[:.](\d{2}))?$/.exec(part);
-            const time = match ? `${match[1].padStart(2, '0')}:${match[2] ?? '00'}` : '';
-            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-                if (this.dialog) fill(this.dialog, 'error', `„${part}“ ist keine Uhrzeit.`);
-                return;
-            }
-            remindAt.push(time);
-        }
+    protected async submitTask(title: string, options: string, times: string[]): Promise<void> {
+        // Empty fields do not count; sorted, each time once
+        const remindAt = [...new Set(times.filter(Boolean))].sort();
 
         const payload = {
             personId: this.context.personId,

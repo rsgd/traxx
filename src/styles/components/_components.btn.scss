@@ -74,6 +74,21 @@
     white-space: nowrap;
 }
 
+// Task with reminder times
+.row__bell {
+    display: flex;
+    color: var(--text-secondary);
+
+    &[hidden] {
+        display: none;
+    }
+
+    .icon {
+        inline-size: 1rem;
+        block-size: 1rem;
+    }
+}
+
 // Child in "Kinder & Aufgaben"
 .person-row {
     display: flex;

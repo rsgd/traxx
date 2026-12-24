@@ -19,10 +19,36 @@
 }
 
 // Native time picker: same look as a text field
-.field[type="time"] {
+.field[type='time'] {
     -webkit-appearance: none;
     appearance: none;
     text-align: start;
+}
+
+/* Times: one row per reminder time */
+
+.times {
+    display: grid;
+    gap: var(--space-75);
+
+    &:not(:empty) {
+        padding-block-end: var(--space-75);
+    }
+}
+
+.times__row {
+    display: flex;
+    gap: var(--space-75);
+}
+
+.times__row .field {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.times__remove {
+    inline-size: auto;
+    color: var(--text-secondary);
 }
 
 /* Swatches: colors and icons to pick from */
@@ -45,7 +71,7 @@
     border-radius: var(--radius-tag);
     background-color: var(--_tag-color, var(--tone-flaeche));
 
-    &[aria-pressed="true"] {
+    &[aria-pressed='true'] {
         outline: 0.09375rem solid var(--text-primary);
         outline-offset: 0.125rem;
     }
@@ -59,7 +85,7 @@
     color: var(--text-secondary);
     background-color: var(--bg-element);
 
-    &[aria-pressed="true"] {
+    &[aria-pressed='true'] {
         color: var(--bg-page);
         background-color: var(--text-primary);
         outline: none;

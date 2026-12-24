@@ -145,6 +145,13 @@
             <button class="choice" type="button" data-action="set" aria-pressed="false"></button>
         </template>
 
+        <template id="tpl-remind-time">
+            <div class="times__row">
+                <input class="field" name="remindAt" type="time" aria-label="Uhrzeit der Erinnerung">
+                <button class="btn times__remove" type="button" data-action="remove-time">Entfernen</button>
+            </div>
+        </template>
+
         <template id="tpl-section">
             <h2 class="section">
                 <span data-slot="label"></span>
@@ -367,6 +374,10 @@
                 <span class="log-entry__chip" data-slot="icon"></span>
                 <span class="row__label" data-slot="label"></span>
                 <span class="row__info" data-slot="info"></span>
+                <span class="row__bell" data-slot="bell" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#icon-glocke"></use></svg>
+                    <span class="visually-hidden">mit Erinnerung</span>
+                </span>
             </button>
         </template>
 
@@ -430,8 +441,9 @@
                 <div class="sheet__choices" data-slot="who" data-group="byAdmin"></div>
                 <p class="sheet__text sheet__text--secondary" data-slot="who-hint" hidden>Das Kind sieht diese Aufgabe und ihre Einträge nicht.</p>
 
-                <label class="sheet__label" for="sheet-task-remind">Erinnern, wenn es fehlt</label>
-                <input class="field" id="sheet-task-remind" name="remindAt" autocomplete="off" inputmode="numeric" maxlength="40" placeholder="Uhrzeiten, z. B. 08:00, 20:00">
+                <p class="sheet__label">Erinnern, wenn es fehlt</p>
+                <div class="times" data-slot="remind-times"></div>
+                <button class="btn" type="button" data-action="add-time" data-slot="add-time">Uhrzeit hinzufügen</button>
                 <p class="sheet__text sheet__text--secondary">Die erste Uhrzeit erinnert, wenn bis dahin kein Eintrag da ist, die zweite, wenn es weniger als zwei sind.</p>
                 <div class="sheet__choices" data-slot="remind-who" data-group="remindWho"></div>
 
