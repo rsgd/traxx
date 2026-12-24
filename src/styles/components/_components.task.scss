@@ -116,3 +116,20 @@
 .task__info {
     color: var(--tone-stark);
 }
+
+// Media time: minutes left today instead of the icon
+.task__amount {
+    display: grid;
+    justify-items: center;
+    line-height: 1;
+}
+
+.task__number {
+    @include text-style("number");
+    font-size: 1.75rem;
+}
+
+.task__unit {
+    font-size: 0.75rem;
+    color: var(--tone-stark);
+}

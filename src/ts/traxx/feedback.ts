@@ -30,6 +30,11 @@ export default class Feedback {
     protected init(): void {
         subscribe<EntryAdded>('entry.added', (_, { entry, task }) => {
             const detail = detailOf(entry, task);
+            // Used media time cannot be taken back
+            if (task.kind === 'media') {
+                publish('toast.show', { message: `${task.title}: ${detail} verbraucht` });
+                return;
+            }
             publish('toast.show', {
                 message: `${task.title} erfasst${detail ? ` · ${detail}` : ''}`,
                 action: 'Rückgängig',

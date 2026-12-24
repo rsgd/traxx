@@ -112,3 +112,44 @@
     padding: var(--space-150) var(--space-100);
     border-radius: var(--radius-tag);
 }
+
+/* Confirm: what a child logged for more media time, with yes and no (parents) */
+
+.confirm-list {
+    display: grid;
+    gap: var(--space-50);
+    padding-block-end: var(--space-225);
+}
+
+.confirm {
+    display: flex;
+    align-items: center;
+    gap: var(--space-75);
+    padding: var(--space-100) var(--space-100) var(--space-100) var(--space-225);
+    border-radius: var(--radius-element);
+    color: var(--tone-text);
+    background-color: var(--tone-flaeche);
+}
+
+.confirm__text {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.confirm__detail {
+    font-size: 0.875rem;
+    color: var(--tone-stark);
+}
+
+.confirm__button {
+    inline-size: auto;
+    min-inline-size: 3.5rem;
+    color: var(--tone-text);
+    background-color: var(--tone-spur);
+}
+
+.confirm__button--yes {
+    color: var(--tone-flaeche);
+    background-color: var(--tone-text);
+}

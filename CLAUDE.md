@@ -33,7 +33,10 @@ Gleiche Konventionen wie slz-gymro und studio-voile:
 - Kinder dürfen nur eintragen und kurz danach zurücknehmen (`UNDO_MINUTES` in der API). Alles andere nur mit dem Eltern-Passwort.
 - Der Tag wechselt um 3 Uhr (`config.dayStartsAt`). Den Tag eines Eintrags bestimmt das Gerät (`day.ts`).
 - Einträge gehen zuerst aufs Gerät und dann an den Server (`store.ts`, Warteschlange `pending`). Die ID vergibt das Gerät, doppelt gesendete Einträge sind harmlos.
-- Erinnerungen: `remind_at` einer Aufgabe sind Uhrzeiten; die erste erwartet bis dahin einen Eintrag des Tages, die zweite zwei usw. Der Worker in `cron/` prüft alle fünf Minuten (Zeitzone `TIME_ZONE`) und schickt Web Push an die Geräte des Kindes und/oder der Eltern (`remind_who`, `push_subs.person_id` NULL = Eltern). Eltern-Aufgaben (`by_admin`) erinnern nie das Kind. `DAY_STARTS_AT` in `cron/index.ts` mit `config.dayStartsAt` synchron halten.
+- Erinnerungen: `remind_at` einer Aufgabe sind Uhrzeiten; die erste erwartet bis dahin einen Eintrag des Tages, die zweite zwei usw. Der Worker in `cron/` prüft jede Minute (Zeitzone `TIME_ZONE`) und schickt Web Push an die Geräte des Kindes und/oder der Eltern (`remind_who`, `push_subs.person_id` NULL = Eltern). Eltern-Aufgaben (`by_admin`) erinnern nie das Kind. `DAY_STARTS_AT` in `cron/index.ts` mit `config.dayStartsAt` synchron halten.
+- Medienzeit (`kind = media`): `media_base` sind Minuten pro Wochentag (Montag zuerst, 0 = keine). Dazu kommen die `bonus_min` der Einträge des Tages, die die Eltern bestätigt haben (`entries.ok = 1`), höchstens `media_max_bonus`. Einträge der Medienzeit-Aufgabe selbst sind verbrauchte Sekunden; das Kind kann sie nicht zurücknehmen. Gerechnet wird im Gerät (`store.media()`).
+- Einträge von Aufgaben mit `bonus_min` warten auf die Eltern (`ok = 0`). „Nein“ löscht den Eintrag.
+- Timer: Ticken und Endton macht `sound.ts` (Web Audio, nur bei offener App). Für die Mitteilung am Ende (`end_who`) meldet das Gerät den laufenden Timer an `/api/timers`, der Worker verschickt sie.
 - Aufgaben und Kinder werden archiviert, nie gelöscht.
 - Listen in `config.ts` (Icons, Farben, Arten) mit `ICONS`, `COLORS`, `KINDS` in `functions/api/[[path]].ts` synchron halten.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 – 2026-12-24
+
+- Medienzeit: neue Aufgaben-Art mit Minuten pro Wochentag; der Schalter zeigt, was heute übrig ist. Stoppen und später weiterschauen geht.
+- Aufgaben können Medienzeit bringen (z. B. Haushalt mit Auswahl, +10 Min.). Die Zeit zählt, sobald die Eltern den Eintrag unter „Zu bestätigen“ bestätigt haben, bis zur Obergrenze pro Tag.
+- Timer: Ticken, Ton am Ende (Glocke, Gong, Piepen, Melodie) und Mitteilung am Ende an Kind, Eltern oder beide
+- Der Erinnerungsdienst prüft jede Minute statt alle fünf Minuten
+- Neue Symbole: Bildschirm, Haus
+
 ## 0.2.1 – 2026-12-24
 
 - Erinnerungen: Uhrzeiten über eigene Uhrzeit-Felder statt über ein Textfeld, das auf dem iPhone nur Ziffern zuließ

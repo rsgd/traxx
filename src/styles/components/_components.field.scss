@@ -91,3 +91,28 @@
         outline: none;
     }
 }
+
+/* Weekdays: one small number field per day (minutes of media time) */
+
+.weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: var(--space-50);
+}
+
+.weekdays__day {
+    display: grid;
+    gap: var(--space-50);
+    justify-items: center;
+    color: var(--text-secondary);
+
+    .field {
+        padding-inline: 0;
+        text-align: center;
+        appearance: textfield;
+
+        &::-webkit-inner-spin-button {
+            appearance: none;
+        }
+    }
+}

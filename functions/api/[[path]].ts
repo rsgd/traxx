@@ -53,6 +53,13 @@ interface TaskRow {
     // Missing until migration 0002 has run
     remind_at?: string;
     remind_who?: string;
+    // Missing until migration 0003 has run
+    bonus_min?: number;
+    media_base?: string;
+    media_max_bonus?: number;
+    tick?: number;
+    sound?: string;
+    end_who?: string;
 }
 
 // Keep in sync with config.ts in the frontend
@@ -67,10 +74,14 @@ const ICONS = [
     'baby',
     'glocke',
     'pfote',
+    'bildschirm',
+    'haus',
     'check',
 ];
 const COLORS = ['cyan', 'violett', 'mint', 'magenta', 'gelb'];
-const KINDS = ['tap', 'choice', 'timer'];
+const KINDS = ['tap', 'choice', 'timer', 'media'];
+const SOUNDS = ['none', 'glocke', 'gong', 'piep', 'melodie'];
+const END_WHO = ['none', 'child', 'parents', 'both'];
 const REMIND_WHO = ['child', 'parents', 'both'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TAG_COLORS = 24;
@@ -146,6 +157,20 @@ const cleanTimes = (value: unknown): string[] | null =>
               .slice(0, 4)
         : null;
 
+/** Minutes of media time per weekday, Monday first */
+const cleanBase = (value: unknown): number[] | null =>
+    Array.isArray(value) && value.length === 7
+        ? value.map((minutes) => cleanInt(minutes, 0, 600) ?? 0)
+        : null;
+
+function parseBase(text: string | undefined): number[] {
+    try {
+        return cleanBase(JSON.parse(text ?? '[]')) ?? [0, 0, 0, 0, 0, 0, 0];
+    } catch {
+        return [0, 0, 0, 0, 0, 0, 0];
+    }
+}
+
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 
 /**
@@ -163,7 +188,7 @@ async function state(ctx: Ctx, status = 200): Promise<Response> {
         db
             .prepare(
                 `SELECT e.id, e.task_id AS taskId, e.person_id AS personId, e.day, e.at, e.value,
-                        e.by_admin AS byAdmin, t.by_admin AS hidden
+                        e.by_admin AS byAdmin, e.ok, t.by_admin AS hidden
                  FROM entries e JOIN tasks t ON t.id = e.task_id
                  WHERE e.day >= ? ORDER BY e.at DESC`,
             )
@@ -198,6 +223,12 @@ async function state(ctx: Ctx, status = 200): Promise<Response> {
                     byAdmin: Boolean(task.by_admin),
                     remindAt: parseOptions(task.remind_at ?? '[]'),
                     remindWho: task.remind_who ?? 'child',
+                    bonusMin: task.bonus_min ?? 0,
+                    mediaBase: parseBase(task.media_base),
+                    mediaMaxBonus: task.media_max_bonus ?? 0,
+                    tick: Boolean(task.tick),
+                    sound: task.sound ?? 'none',
+                    endWho: task.end_who ?? 'none',
                     sort: task.sort,
                     archived: Boolean(task.archived),
                 })),
@@ -246,8 +277,8 @@ async function postEntry(ctx: Ctx, request: Request): Promise<Response> {
     // The same id again (sent twice while offline) changes nothing
     await ctx.db
         .prepare(
-            `INSERT OR IGNORE INTO entries (id, task_id, person_id, day, at, value, by_admin, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT OR IGNORE INTO entries (id, task_id, person_id, day, at, value, by_admin, created_at, ok)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
             id,
@@ -258,6 +289,8 @@ async function postEntry(ctx: Ctx, request: Request): Promise<Response> {
             cleanText(body.value, 40),
             ctx.isAdmin ? 1 : 0,
             Date.now(),
+            // Tasks that earn media time count once the parents have said yes
+            task.bonus_min ? (ctx.isAdmin ? 1 : 0) : null,
         )
         .run();
 
@@ -268,23 +301,67 @@ async function postEntry(ctx: Ctx, request: Request): Promise<Response> {
 async function deleteEntry(ctx: Ctx, id: string): Promise<Response> {
     const entry = await ctx.db
         .prepare(
-            `SELECT e.created_at AS createdAt, e.person_id AS personId, t.by_admin AS hidden
+            `SELECT e.created_at AS createdAt, e.person_id AS personId, t.by_admin AS hidden, t.kind
              FROM entries e JOIN tasks t ON t.id = e.task_id WHERE e.id = ?`,
         )
         .bind(id)
-        .first<{ createdAt: number; personId: string; hidden: number }>();
+        .first<{ createdAt: number; personId: string; hidden: number; kind: string }>();
 
     // Already gone: fine, the state tells the rest
     if (!entry) return state(ctx);
 
     if (!ctx.isAdmin) {
         const tooOld = Date.now() - entry.createdAt > UNDO_MINUTES * 60_000;
-        if (entry.hidden || tooOld || entry.personId !== ctx.personId)
+        // Used media time cannot be taken back
+        const used = entry.kind === 'media';
+        if (entry.hidden || tooOld || used || entry.personId !== ctx.personId)
             return fail(403, 'Das können nur die Eltern ändern.');
     }
 
     await ctx.db.prepare('DELETE FROM entries WHERE id = ?').bind(id).run();
     return state(ctx);
+}
+
+/** PATCH /api/entries/:id { ok: true } - the parents confirm what the child logged */
+async function patchEntry(ctx: Ctx, request: Request, id: string): Promise<Response> {
+    const body = await readBody(request);
+    if (body.ok === true) {
+        await ctx.db.prepare('UPDATE entries SET ok = 1 WHERE id = ? AND ok = 0').bind(id).run();
+    }
+    return state(ctx);
+}
+
+/* Timers */
+
+/** PUT /api/timers/:taskId { endsAt } - a timer runs; the worker sends the message at its end */
+async function putTimer(ctx: Ctx, request: Request, taskId: string): Promise<Response> {
+    const body = await readBody(request);
+    const endsAt = cleanInt(body.endsAt, Date.now(), Date.now() + 86_400_000);
+    const task = await ctx.db
+        .prepare('SELECT person_id FROM tasks WHERE id = ?')
+        .bind(taskId)
+        .first<{ person_id: string }>();
+    if (!task || endsAt === null) return fail(400, 'Ungültiger Timer.');
+    if (!ctx.isAdmin && task.person_id !== ctx.personId) {
+        return fail(403, 'Das ist nicht deine Aufgabe.');
+    }
+
+    await ctx.db
+        .prepare(
+            `INSERT INTO timers (task_id, ends_at) VALUES (?, ?)
+             ON CONFLICT (task_id) DO UPDATE SET ends_at = excluded.ends_at`,
+        )
+        .bind(taskId, endsAt)
+        .run();
+    return json({ ok: true });
+}
+
+/** DELETE /api/timers/:taskId - stopped before the end */
+async function deleteTimer(ctx: Ctx, taskId: string): Promise<Response> {
+    const own = ctx.isAdmin ? '' : ' AND task_id IN (SELECT id FROM tasks WHERE person_id = ?)';
+    const query = ctx.db.prepare(`DELETE FROM timers WHERE task_id = ?${own}`);
+    await (ctx.isAdmin ? query.bind(taskId) : query.bind(taskId, ctx.personId)).run();
+    return json({ ok: true });
 }
 
 /* People (parents only) */
@@ -357,6 +434,12 @@ interface TaskInput {
     archived: boolean;
     remindAt: string[];
     remindWho: string;
+    bonusMin: number;
+    mediaBase: number[];
+    mediaMaxBonus: number;
+    tick: boolean;
+    sound: string;
+    endWho: string;
 }
 
 /** Fields of a task from the request; missing ones fall back to `base` */
@@ -374,7 +457,20 @@ function readTask(body: Body, base: TaskInput): TaskInput | string {
         archived: typeof body.archived === 'boolean' ? body.archived : base.archived,
         remindAt: cleanTimes(body.remindAt) ?? base.remindAt,
         remindWho: cleanOneOf(body.remindWho, REMIND_WHO) ?? base.remindWho,
+        bonusMin: cleanInt(body.bonusMin, 0, 120) ?? base.bonusMin,
+        mediaBase: cleanBase(body.mediaBase) ?? base.mediaBase,
+        mediaMaxBonus: cleanInt(body.mediaMaxBonus, 0, 600) ?? base.mediaMaxBonus,
+        tick: typeof body.tick === 'boolean' ? body.tick : base.tick,
+        sound: cleanOneOf(body.sound, SOUNDS) ?? base.sound,
+        endWho: cleanOneOf(body.endWho, END_WHO) ?? base.endWho,
     };
+
+    // Media time is the child's own button and earns nothing itself
+    if (task.kind === 'media') {
+        task.byAdmin = false;
+        task.bonusMin = 0;
+        task.remindAt = [];
+    }
 
     if (!task.title) return 'Bitte gib der Aufgabe einen Namen.';
     if (task.kind === 'choice' && task.options.length < 2) {
@@ -405,6 +501,12 @@ async function postTask(ctx: Ctx, request: Request): Promise<Response> {
         archived: false,
         remindAt: [],
         remindWho: 'child',
+        bonusMin: 0,
+        mediaBase: [0, 0, 0, 0, 0, 0, 0],
+        mediaMaxBonus: 20,
+        tick: false,
+        sound: 'glocke',
+        endWho: 'none',
     });
     if (typeof task === 'string') return fail(400, task);
 
@@ -416,8 +518,9 @@ async function postTask(ctx: Ctx, request: Request): Promise<Response> {
     await ctx.db
         .prepare(
             `INSERT INTO tasks (id, person_id, title, icon, color, kind, options, per_day,
-                                cooldown_min, timer_sec, by_admin, sort, remind_at, remind_who)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                                cooldown_min, timer_sec, by_admin, sort, remind_at, remind_who,
+                                bonus_min, media_base, media_max_bonus, tick, sound, end_who)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
             crypto.randomUUID(),
@@ -434,6 +537,12 @@ async function postTask(ctx: Ctx, request: Request): Promise<Response> {
             (last?.sort ?? 0) + 1,
             JSON.stringify(task.remindAt),
             task.remindWho,
+            task.bonusMin,
+            JSON.stringify(task.mediaBase),
+            task.mediaMaxBonus,
+            Number(task.tick),
+            task.sound,
+            task.endWho,
         )
         .run();
 
@@ -458,6 +567,12 @@ async function patchTask(ctx: Ctx, request: Request, id: string): Promise<Respon
         archived: Boolean(row.archived),
         remindAt: parseOptions(row.remind_at ?? '[]'),
         remindWho: row.remind_who ?? 'child',
+        bonusMin: row.bonus_min ?? 0,
+        mediaBase: parseBase(row.media_base),
+        mediaMaxBonus: row.media_max_bonus ?? 20,
+        tick: Boolean(row.tick),
+        sound: row.sound ?? 'glocke',
+        endWho: row.end_who ?? 'none',
     });
     if (typeof task === 'string') return fail(400, task);
 
@@ -465,7 +580,8 @@ async function patchTask(ctx: Ctx, request: Request, id: string): Promise<Respon
         .prepare(
             `UPDATE tasks SET title = ?, icon = ?, color = ?, kind = ?, options = ?, per_day = ?,
                               cooldown_min = ?, timer_sec = ?, by_admin = ?, archived = ?,
-                              remind_at = ?, remind_who = ?
+                              remind_at = ?, remind_who = ?, bonus_min = ?, media_base = ?,
+                              media_max_bonus = ?, tick = ?, sound = ?, end_who = ?
              WHERE id = ?`,
         )
         .bind(
@@ -481,6 +597,12 @@ async function patchTask(ctx: Ctx, request: Request, id: string): Promise<Respon
             Number(task.archived),
             JSON.stringify(task.remindAt),
             task.remindWho,
+            task.bonusMin,
+            JSON.stringify(task.mediaBase),
+            task.mediaMaxBonus,
+            Number(task.tick),
+            task.sound,
+            task.endWho,
             id,
         )
         .run();
@@ -567,8 +689,16 @@ export const onRequest: PagesFunction<Env, 'path'> = async ({ request, env, para
         if (resource === 'push' && method === 'POST') return await postPush(ctx, request);
         if (resource === 'push' && method === 'DELETE') return await deletePush(ctx, request);
 
+        // PUT /api/timers/:taskId  |  DELETE /api/timers/:taskId
+        if (resource === 'timers' && a && method === 'PUT') return await putTimer(ctx, request, a);
+        if (resource === 'timers' && a && method === 'DELETE') return await deleteTimer(ctx, a);
+
         // Everything below: parents only
         if (!isAdmin) return fail(403, 'Das können nur die Eltern.');
+
+        if (resource === 'entries' && a && method === 'PATCH') {
+            return await patchEntry(ctx, request, a);
+        }
 
         if (resource === 'people' && !a && method === 'POST') return await postPerson(ctx, request);
         if (resource === 'people' && a && method === 'PATCH') {

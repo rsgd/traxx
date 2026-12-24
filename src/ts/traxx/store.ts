@@ -1,11 +1,12 @@
 import Api, { ApiError } from '@ts/traxx/api';
 import { config } from '@ts/traxx/config';
-import { addDays, dayOf, today, weekStart } from '@ts/traxx/day';
+import { addDays, dayOf, fromIso, today, weekStart } from '@ts/traxx/day';
 import { storage } from '@ts/humans/storage';
 import { cError, publish } from '@ts/humans/helper';
 import type {
     Connection,
     Entry,
+    MediaDay,
     PendingChange,
     Person,
     SavedState,
@@ -199,6 +200,54 @@ export default class Store {
         return { state: 'ready', count, last, minutesLeft: 0, progress };
     }
 
+    /**
+     * Media time of a day: the weekday's minutes plus what confirmed tasks added, minus what was used
+     */
+    public media(task: Task, day: string): MediaDay {
+        const base = (task.mediaBase[(fromIso(day).getDay() + 6) % 7] ?? 0) * 60;
+        let earned = 0;
+        let waiting = 0;
+        let used = 0;
+
+        for (const entry of this.entries) {
+            if (entry.personId !== task.personId || entry.day !== day) continue;
+            if (entry.taskId === task.id) {
+                used += Number(entry.value) || 0;
+                continue;
+            }
+            const bonus = (this.task(entry.taskId)?.bonusMin ?? 0) * 60;
+            if (entry.ok === 1) earned += bonus;
+            else if (entry.ok === 0) waiting += bonus;
+        }
+
+        const off = base === 0;
+        const max = task.mediaMaxBonus * 60;
+        earned = Math.min(earned, max);
+        const budget = off ? 0 : base + earned;
+        return {
+            budget,
+            used,
+            left: Math.max(0, budget - used),
+            waiting: off ? 0 : Math.min(waiting, max - earned),
+            off,
+        };
+    }
+
+    /** Entries that wait for the parents' yes, oldest first */
+    public get waitingEntries(): Entry[] {
+        return this.entries.filter((entry) => entry.ok === 0).reverse();
+    }
+
+    /** The parents confirm an entry: it counts for the media time now */
+    public async confirm(id: string): Promise<void> {
+        try {
+            await this.write('PATCH', `entries/${id}`, { ok: true });
+        } catch (error) {
+            const message = error instanceof ApiError ? error.message : 'Das hat nicht geklappt.';
+            publish('toast.show', { message });
+        }
+    }
+
     /* Parent view */
 
     public get child(): Person | undefined {
@@ -371,6 +420,8 @@ export default class Store {
             at,
             value,
             byAdmin: this.isAdmin,
+            // Tasks that earn media time count once the parents have said yes
+            ok: task.bonusMin ? (this.isAdmin ? 1 : 0) : null,
         };
 
         this.pending.push({ type: 'add', entry });

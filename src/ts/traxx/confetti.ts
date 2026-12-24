@@ -50,7 +50,7 @@ export default class Confetti {
 
     protected burst({ entry, task }: EntryAdded): void {
         // Parents adding entries later get no party
-        if (prefersReducedMotion() || this.canvas || entry.byAdmin) return;
+        if (prefersReducedMotion() || this.canvas || entry.byAdmin || task.kind === 'media') return;
 
         // Burst from the task that was just logged, otherwise from the middle
         const target = document.querySelector<HTMLElement>(`.js-task[data-task="${task.id}"]`);

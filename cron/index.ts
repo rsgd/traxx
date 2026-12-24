@@ -5,6 +5,9 @@
  * of today, the second two, and so on. If entries are missing when a time has passed,
  * the devices of the child and/or the parents (`remind_who`) get a push message, once.
  *
+ * It runs every minute and also tells when a running timer is over (`timers`, to whom `end_who` says)
+ * and asks the parents to confirm what a child logged for more media time (`entries.ok = 0`).
+ *
  * Bindings / variables:
  * - DB                 D1 database (the same as the app)
  * - TIME_ZONE          Where the family lives: times of day are meant in this zone
@@ -40,6 +43,8 @@ interface SubRow {
 }
 
 const DAY_STARTS_AT = 3; // keep in sync with config.dayStartsAt in the app
+const TIMER_LATE = 10 * 60_000; // ms: a timer that ended longer ago is not announced anymore
+const OK_LATE = 60 * 60_000; // ms: the same for entries that wait for the parents
 const LATE_MINUTES = 60; // a reminder that is later than this is dropped (e.g. after an outage)
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
@@ -96,6 +101,95 @@ async function send(env: Env, sub: SubRow, title: string, body: string): Promise
     return response.status !== 404 && response.status !== 410;
 }
 
+/** Sends to every device `text` has a message for and forgets devices that are gone */
+async function deliver(
+    env: Env,
+    devices: SubRow[],
+    log: string[],
+    person: string,
+    text: (device: SubRow) => string | null,
+): Promise<void> {
+    for (const device of devices) {
+        const body = text(device);
+        if (!body) continue;
+
+        try {
+            if (!(await send(env, device, 'TRÄXX', body))) {
+                await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?')
+                    .bind(device.endpoint)
+                    .run();
+            }
+            log.push(`${device.person_id ? person : 'Eltern'}: ${body}`);
+        } catch (error) {
+            log.push(`Fehler: ${String(error)}`);
+        }
+    }
+}
+
+/**
+ * Timers that are over, and entries that wait for the parents
+ */
+export async function announce(env: Env, now = new Date()): Promise<string[]> {
+    const log: string[] = [];
+    const time = now.getTime();
+
+    const [timers, waiting, subs] = await env.DB.batch([
+        env.DB.prepare(
+            `SELECT x.task_id AS id, x.ends_at, t.title, t.person_id, p.name AS person, t.end_who
+             FROM timers x JOIN tasks t ON t.id = x.task_id JOIN people p ON p.id = t.person_id
+             WHERE x.ends_at <= ?`,
+        ).bind(time),
+        env.DB.prepare(
+            `SELECT e.id, t.title, e.value, p.name AS person
+             FROM entries e JOIN tasks t ON t.id = e.task_id JOIN people p ON p.id = e.person_id
+             WHERE e.ok = 0 AND e.created_at > ?
+               AND NOT EXISTS (SELECT 1 FROM pushed WHERE key = 'ok:' || e.id)`,
+        ).bind(time - OK_LATE),
+        env.DB.prepare('SELECT endpoint, p256dh, auth, person_id FROM push_subs'),
+    ]);
+    const devices = subs.results as unknown as SubRow[];
+
+    for (const timer of timers.results as unknown as (TaskRow & {
+        ends_at: number;
+        end_who: string;
+    })[]) {
+        // Removed first: a failing push service must not lead to the same message every minute
+        await env.DB.prepare('DELETE FROM timers WHERE task_id = ?').bind(timer.id).run();
+        if (time - timer.ends_at > TIMER_LATE) continue;
+
+        await deliver(env, devices, log, timer.person, (device) => {
+            const who = timer.end_who;
+            if (device.person_id === timer.person_id && (who === 'child' || who === 'both')) {
+                return `${timer.title}: Die Zeit ist um.`;
+            }
+            if (device.person_id === null && (who === 'parents' || who === 'both')) {
+                return `${timer.person}: ${timer.title} ist um.`;
+            }
+            return null;
+        });
+    }
+
+    for (const entry of waiting.results as unknown as {
+        id: string;
+        title: string;
+        value: string;
+        person: string;
+    }[]) {
+        await env.DB.prepare('INSERT OR IGNORE INTO pushed (key, sent_at) VALUES (?, ?)')
+            .bind(`ok:${entry.id}`, time)
+            .run();
+        const what = entry.value ? `${entry.title} (${entry.value})` : entry.title;
+        await deliver(env, devices, log, entry.person, (device) =>
+            device.person_id === null ? `${entry.person}: ${what} – bitte bestätigen.` : null,
+        );
+    }
+
+    await env.DB.prepare('DELETE FROM pushed WHERE sent_at < ?')
+        .bind(time - 2 * 86_400_000)
+        .run();
+    return log;
+}
+
 export async function remind(env: Env, now = new Date()): Promise<string[]> {
     const log: string[] = [];
     const { day, minutes } = clock(now, env.TIME_ZONE ?? 'Europe/Berlin');
@@ -131,7 +225,7 @@ export async function remind(env: Env, now = new Date()): Promise<string[]> {
             const due = minutes >= time && minutes < time + LATE_MINUTES;
             if (!due || done.has(`${task.id}:${slot}`)) continue;
 
-            // Marked first: a failing push service must not lead to the same message every five minutes
+            // Marked first: a failing push service must not lead to the same message every minute
             await env.DB.prepare(
                 'INSERT OR IGNORE INTO reminders_sent (task_id, day, slot, sent_at) VALUES (?, ?, ?, ?)',
             )
@@ -141,25 +235,15 @@ export async function remind(env: Env, now = new Date()): Promise<string[]> {
 
             // What the parents fill in themselves never shows up on the child's device
             const who = task.by_admin ? 'parents' : task.remind_who;
-            for (const device of devices) {
-                const forChild = device.person_id === task.person_id && who !== 'parents';
-                const forParents = device.person_id === null && who !== 'child';
-                if (!forChild && !forParents) continue;
-
-                const body = forChild
-                    ? `${task.title}: Denk dran!`
-                    : `${task.person}: ${task.title} fehlt noch.`;
-                try {
-                    if (!(await send(env, device, 'TRÄXX', body))) {
-                        await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?')
-                            .bind(device.endpoint)
-                            .run();
-                    }
-                    log.push(`${forChild ? task.person : 'Eltern'}: ${body}`);
-                } catch (error) {
-                    log.push(`Fehler: ${String(error)}`);
+            await deliver(env, devices, log, task.person, (device) => {
+                if (device.person_id === task.person_id && who !== 'parents') {
+                    return `${task.title}: Denk dran!`;
                 }
-            }
+                if (device.person_id === null && who !== 'child') {
+                    return `${task.person}: ${task.title} fehlt noch.`;
+                }
+                return null;
+            });
         }
     }
 
@@ -170,6 +254,8 @@ export async function remind(env: Env, now = new Date()): Promise<string[]> {
 
 export default {
     async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-        ctx.waitUntil(remind(env).then((log) => log.forEach((line) => console.log(line))));
+        const print = (log: string[]): void => log.forEach((line) => console.log(line));
+        ctx.waitUntil(announce(env).then(print));
+        ctx.waitUntil(remind(env).then(print));
     },
 };

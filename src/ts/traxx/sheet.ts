@@ -2,6 +2,7 @@ import Store from '@ts/traxx/store';
 import { ApiError } from '@ts/traxx/api';
 import { config } from '@ts/traxx/config';
 import Push from '@ts/traxx/push';
+import Sound from '@ts/traxx/sound';
 import { dateLabel, momentOn, timeLabel, today } from '@ts/traxx/day';
 import { createIcon, createTag } from '@ts/traxx/icon';
 import { detailOf } from '@ts/traxx/log';
@@ -332,7 +333,10 @@ export default class Sheet {
     protected buildEntryAdd(): DocumentFragment {
         const fragment = cloneTemplate('tpl-sheet-entry-add');
         const day = this.context.day ?? today();
-        const tasks = this.store.tasksOf(this.context.personId);
+        // Media time is counted by its timer, not added by hand
+        const tasks = this.store
+            .tasksOf(this.context.personId)
+            .filter((task) => task.kind !== 'media');
         const person = this.store.person(this.context.personId);
 
         fill(fragment, 'day', `${person?.name ?? ''} · ${dateLabel(day)}`);
@@ -405,6 +409,7 @@ export default class Sheet {
 
         const parts = [config.kinds.find((kind) => kind.key === task.kind)?.label ?? ''];
         if (task.perDay) parts.push(`${task.perDay}× am Tag`);
+        if (task.bonusMin) parts.push(`+${task.bonusMin} Min.`);
         if (task.byAdmin) parts.push('Eltern');
         return parts.join(' · ');
     }
@@ -520,6 +525,62 @@ export default class Sheet {
         );
         this.fillGroup(
             fragment,
+            'bonusMin',
+            config.bonusSteps.map((minutes) => ({
+                value: String(minutes),
+                label: minutes ? `+${minutes} Min.` : 'Nein',
+            })),
+            String(task?.bonusMin ?? 0),
+        );
+        this.fillGroup(
+            fragment,
+            'mediaMaxBonus',
+            config.maxBonusSteps.map((minutes) => ({
+                value: String(minutes),
+                label: minutes ? `${minutes} Min.` : 'Nichts',
+            })),
+            String(task?.mediaMaxBonus ?? 20),
+        );
+        this.fillGroup(
+            fragment,
+            'tick',
+            [
+                { value: '0', label: 'Aus' },
+                { value: '1', label: 'An' },
+            ],
+            task?.tick ? '1' : '0',
+        );
+        this.fillGroup(
+            fragment,
+            'sound',
+            config.sounds.map((sound) => ({ value: sound.key, label: sound.label })),
+            task?.sound ?? 'glocke',
+        );
+        this.fillGroup(
+            fragment,
+            'endWho',
+            [
+                { value: 'none', label: 'Keine' },
+                { value: 'child', label: 'Kind' },
+                { value: 'parents', label: 'Eltern' },
+                { value: 'both', label: 'Beide' },
+            ],
+            task?.endWho ?? 'none',
+        );
+
+        // Minutes of media time, Monday first
+        slot(fragment, 'media-base')?.replaceChildren(
+            ...['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((label, index) => {
+                const day = firstElement(cloneTemplate('tpl-weekday'));
+                fill(day, 'label', label);
+                const input = day.querySelector('input');
+                if (input) input.value = String(task?.mediaBase[index] ?? 0);
+                return day;
+            }),
+        );
+
+        this.fillGroup(
+            fragment,
             'remindWho',
             [
                 { value: 'child', label: 'Kind' },
@@ -564,8 +625,13 @@ export default class Sheet {
 
     /** Shows only the fields that matter for the picked kind */
     protected updateTaskForm(root: ParentNode): void {
+        const media = this.form.kind === 'media';
         this.toggle(root, 'options-block', this.form.kind === 'choice');
         this.toggle(root, 'timer-block', this.form.kind === 'timer');
+        this.toggle(root, 'media-block', media);
+        this.toggle(root, 'sound-block', media || this.form.kind === 'timer');
+        this.toggle(root, 'common-block', !media);
+        this.toggle(root, 'bonus-hint', this.form.bonusMin !== '0');
         this.toggle(root, 'who-hint', this.form.byAdmin === '1');
         // What the parents fill in never reminds the child
         this.toggle(root, 'remind-who', this.form.byAdmin !== '1');
@@ -608,6 +674,9 @@ export default class Sheet {
         const dialog = this.dialog;
         if (!dialog) return;
         if (this.current === 'task') this.updateTaskForm(dialog);
+        // Picking a sound plays it (the tap allows it)
+        if (group === 'sound') Sound.getInstance().play(this.form.sound);
+        if (group === 'tick' && this.form.tick === '1') Sound.getInstance().tick();
         if (this.current === 'entry-add' && group === 'taskId') this.fillValues(dialog);
     }
 
@@ -735,6 +804,7 @@ export default class Sheet {
                     text('title'),
                     text('options'),
                     data.getAll('remindAt').map(String),
+                    data.getAll('mediaBase').map((minutes) => Math.round(Number(minutes)) || 0),
                 );
                 break;
         }
@@ -776,7 +846,12 @@ export default class Sheet {
         this.store.addEntry(task, value, at, day);
     }
 
-    protected async submitTask(title: string, options: string, times: string[]): Promise<void> {
+    protected async submitTask(
+        title: string,
+        options: string,
+        times: string[],
+        mediaBase: number[],
+    ): Promise<void> {
         // Empty fields do not count; sorted, each time once
         const remindAt = [...new Set(times.filter(Boolean))].sort();
 
@@ -796,6 +871,12 @@ export default class Sheet {
             byAdmin: this.form.byAdmin === '1',
             remindAt,
             remindWho: this.form.byAdmin === '1' ? 'parents' : this.form.remindWho,
+            bonusMin: Number(this.form.bonusMin),
+            mediaBase: mediaBase.map((minutes) => Math.min(600, Math.max(0, minutes))),
+            mediaMaxBonus: Number(this.form.mediaMaxBonus),
+            tick: this.form.tick === '1',
+            sound: this.form.sound,
+            endWho: this.form.endWho,
         };
 
         const id = this.context.taskId;

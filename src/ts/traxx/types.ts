@@ -6,8 +6,11 @@ export interface Person {
     archived: boolean;
 }
 
-/** tap = one tap logs, choice = answer in a sheet, timer = start and finish */
-export type TaskKind = 'tap' | 'choice' | 'timer';
+/**
+ * tap = one tap logs, choice = answer in a sheet, timer = start and finish,
+ * media = the day's media time, counted down in one or several runs
+ */
+export type TaskKind = 'tap' | 'choice' | 'timer' | 'media';
 
 export type Tone = 'cyan' | 'violett' | 'mint' | 'magenta' | 'gelb';
 
@@ -30,6 +33,18 @@ export interface Task {
     remindAt: string[];
     /** Who gets the reminder */
     remindWho: 'child' | 'parents' | 'both';
+    /** Minutes of media time an entry adds for the day, once the parents have confirmed it */
+    bonusMin: number;
+    /** Media time: minutes per weekday, Monday first; 0 = none on that day */
+    mediaBase: number[];
+    /** Media time: most minutes the day can grow by */
+    mediaMaxBonus: number;
+    /** Timers: ticks while it runs */
+    tick: boolean;
+    /** Timers: sound at the end, see `config.sounds` */
+    sound: string;
+    /** Timers: who gets a push message at the end */
+    endWho: 'none' | 'child' | 'parents' | 'both';
     sort: number;
     archived: boolean;
 }
@@ -44,6 +59,8 @@ export interface Entry {
     at: number;
     value: string;
     byAdmin: boolean;
+    /** null = needs no confirmation, 0 = waits for the parents, 1 = confirmed */
+    ok?: number | null;
 }
 
 export interface StateData {
@@ -68,6 +85,18 @@ export interface SavedState {
 
 /** A change that has not reached the server yet */
 export type PendingChange = { type: 'add'; entry: Entry } | { type: 'remove'; id: string };
+
+/** Media time of a day, in seconds */
+export interface MediaDay {
+    /** Base time plus confirmed extra time */
+    budget: number;
+    used: number;
+    left: number;
+    /** Extra time that waits for the parents (already cut to what still fits) */
+    waiting: number;
+    /** No media time on this weekday */
+    off: boolean;
+}
 
 /** ok = up to date, offline = no connection, stale = the server answered with an error */
 export type Connection = 'ok' | 'offline' | 'stale';

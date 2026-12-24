@@ -3,7 +3,7 @@ import { addDays, dateLabel, dayName, timeLabel } from '@ts/traxx/day';
 import { createIcon } from '@ts/traxx/icon';
 import { countLabel, createLog, createSection } from '@ts/traxx/log';
 import { cloneTemplate, fill, firstElement, publish, subscribe } from '@ts/humans/helper';
-import type { Task, TaskStatus } from '@ts/traxx/types';
+import type { MediaDay, Task, TaskStatus } from '@ts/traxx/types';
 
 /**
  * Child - The child's day: day switcher, one big button per task and the log
@@ -72,6 +72,19 @@ export default class Child {
     }
 
     protected handleTask(task: Task): void {
+        if (task.kind === 'media') {
+            const media = this.store.media(task, this.store.day);
+            if (media.left > 0) {
+                publish('timer.requested', { taskId: task.id });
+                return;
+            }
+            const message = media.off
+                ? `Heute gibt es keine ${task.title}.`
+                : `${task.title}: für heute aufgebraucht.`;
+            publish('toast.show', { message });
+            return;
+        }
+
         const status = this.store.status(task, this.store.day);
 
         if (status.state === 'done') {
@@ -139,6 +152,8 @@ export default class Child {
     }
 
     protected createTask(task: Task): HTMLElement {
+        if (task.kind === 'media') return this.createMedia(task);
+
         const status = this.store.status(task, this.store.day);
         const button = firstElement(cloneTemplate('tpl-task'));
 
@@ -153,10 +168,52 @@ export default class Child {
         return button;
     }
 
+    /**
+     * Media time: the circle shows the minutes left today, the ring how much is used
+     */
+    protected createMedia(task: Task): HTMLElement {
+        const media = this.store.media(task, this.store.day);
+        const button = firstElement(cloneTemplate('tpl-task'));
+        const state = media.off ? 'locked' : media.left > 0 ? 'ready' : 'done';
+        const used = media.budget ? Math.min(1, media.used / media.budget) : 0;
+
+        button.dataset.task = task.id;
+        button.dataset.tone = task.color;
+        button.classList.add(`is-${state}`);
+        button.style.setProperty('--_progress', String(Math.round(used * 100)));
+        fill(button, 'label', task.title);
+        fill(button, 'info', this.mediaInfo(media));
+
+        if (state === 'ready') {
+            const amount = firstElement(cloneTemplate('tpl-task-amount'));
+            fill(amount, 'number', String(Math.ceil(media.left / 60)));
+            fill(button, 'icon', amount);
+        } else {
+            fill(button, 'icon', createIcon(state === 'done' ? 'check' : task.icon));
+        }
+
+        return button;
+    }
+
+    protected mediaInfo(media: MediaDay): string {
+        if (media.off) return 'Heute keine';
+        if (media.waiting) return `+${Math.round(media.waiting / 60)} Min. warten noch`;
+        if (media.left <= 0) return 'Für heute aufgebraucht';
+        const budget = Math.round(media.budget / 60);
+        return media.used ? `von ${budget} Min. übrig` : 'Heute übrig';
+    }
+
     /** Line below the task name */
     protected info(task: Task, status: TaskStatus): string {
         if (status.state === 'done') return 'Geschafft';
         if (status.state === 'locked') return `Wieder in ${this.minutes(status)}`;
+        if (task.bonusMin) {
+            const entries = this.store
+                .entriesOn(task.personId, this.store.day)
+                .filter((entry) => entry.taskId === task.id);
+            if (entries.some((entry) => entry.ok === 0)) return 'Wartet auf die Eltern';
+            if (!entries.length) return `+${task.bonusMin} Min. Medienzeit`;
+        }
         if (task.perDay > 1 && status.count) return `${status.count} von ${task.perDay} geschafft`;
         if (status.last) return `Zuletzt ${timeLabel(status.last.at)}`;
         return task.perDay ? 'Heute noch offen' : 'Heute noch nicht';

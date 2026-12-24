@@ -1,6 +1,15 @@
 import Store from '@ts/traxx/store';
 import { WEEKDAYS } from '@ts/traxx/config';
-import { addDays, dateLabel, dayName, fromIso, today, weekLabel, weekStart } from '@ts/traxx/day';
+import {
+    addDays,
+    dateLabel,
+    dayName,
+    fromIso,
+    timeLabel,
+    today,
+    weekLabel,
+    weekStart,
+} from '@ts/traxx/day';
 import { createIcon } from '@ts/traxx/icon';
 import { countLabel, createLog, createSection } from '@ts/traxx/log';
 import { cloneTemplate, fill, firstElement, publish, slot, subscribe } from '@ts/humans/helper';
@@ -30,6 +39,7 @@ export default class Admin {
 
     protected ui = {
         view: '.js-admin',
+        confirm: '.js-confirm',
         weekNav: '.js-week-nav',
         week: '.js-week',
         day: '.js-admin-day',
@@ -43,6 +53,7 @@ export default class Admin {
     protected store = Store.getInstance();
     protected view: HTMLElement | null = null;
     protected weekNav: HTMLElement | null = null;
+    protected confirm: HTMLElement | null = null;
     protected week: HTMLElement | null = null;
     protected day: HTMLElement | null = null;
     protected nav: HTMLElement | null = null;
@@ -61,6 +72,7 @@ export default class Admin {
     protected init(): void {
         this.view = document.querySelector(this.ui.view);
         this.weekNav = document.querySelector(this.ui.weekNav);
+        this.confirm = document.querySelector(this.ui.confirm);
         this.week = document.querySelector(this.ui.week);
         this.day = document.querySelector(this.ui.day);
         this.nav = document.querySelector(this.ui.nav);
@@ -75,6 +87,17 @@ export default class Admin {
             const button = (event.target as HTMLElement).closest<HTMLElement>('[data-step]');
             if (button)
                 this.store.setWeek(addDays(this.store.week, 7 * Number(button.dataset.step)));
+        });
+
+        // "Zu bestätigen": yes makes the entry count, no removes it
+        this.confirm?.addEventListener('click', (event) => {
+            const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-ok]');
+            const id = button?.closest<HTMLElement>('[data-entry]')?.dataset.entry;
+            if (!button || !id) return;
+
+            button.disabled = true;
+            if (button.dataset.ok === '1') void this.store.confirm(id);
+            else this.store.removeEntry(id);
         });
 
         this.week?.addEventListener('click', (event) => {
@@ -119,6 +142,7 @@ export default class Admin {
         if (!active) return;
 
         const child = this.store.child;
+        this.renderConfirm();
         this.renderWeekNav();
         this.renderNav(child);
 
@@ -131,6 +155,44 @@ export default class Admin {
         const tasks = this.store.tasksOf(child.id);
         this.renderWeek(tasks);
         this.renderDay(child, tasks);
+    }
+
+    /** Entries of all children that wait for a yes */
+    protected renderConfirm(): void {
+        const container = this.confirm;
+        if (!container) return;
+
+        const entries = this.store.waitingEntries;
+        container.hidden = !entries.length;
+        if (!entries.length) {
+            container.replaceChildren();
+            return;
+        }
+
+        container.replaceChildren(
+            createSection('Zu bestätigen', String(entries.length)),
+            ...entries.map((entry) => {
+                const task = this.store.task(entry.taskId);
+                const row = firstElement(cloneTemplate('tpl-confirm'));
+                row.dataset.entry = entry.id;
+                row.dataset.tone = task?.color ?? 'cyan';
+                fill(row, 'label', entry.value || task?.title || 'Aufgabe');
+                fill(
+                    row,
+                    'detail',
+                    [
+                        this.store.person(entry.personId)?.name,
+                        entry.day === today()
+                            ? timeLabel(entry.at)
+                            : `${dateLabel(entry.day)}, ${timeLabel(entry.at)}`,
+                        task?.bonusMin ? `+${task.bonusMin} Min.` : '',
+                    ]
+                        .filter(Boolean)
+                        .join(' · '),
+                );
+                return row;
+            }),
+        );
     }
 
     protected renderWeekNav(): void {
@@ -204,6 +266,13 @@ export default class Admin {
         cell.classList.toggle('is-picked', day === this.store.adminDay);
         cell.setAttribute('aria-label', `${task.title}, ${dateLabel(day)}: ${entries.length}`);
         if (!entries.length) return cell;
+
+        if (task.kind === 'media') {
+            // Minutes used on that day
+            const seconds = entries.reduce((sum, entry) => sum + (Number(entry.value) || 0), 0);
+            cell.textContent = String(Math.round(seconds / 60));
+            return cell;
+        }
 
         const once = task.perDay === 1;
         const answer = entries[0].value;

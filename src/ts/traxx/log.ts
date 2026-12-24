@@ -4,10 +4,17 @@ import { createIcon } from '@ts/traxx/icon';
 import { cloneTemplate, fill, firstElement } from '@ts/humans/helper';
 import type { Entry, Task } from '@ts/traxx/types';
 
-/** "2 Min." for a timer, otherwise the chosen answer */
+/** "2 Min." for a timer, otherwise the chosen answer; plus where a confirmation stands */
 export function detailOf(entry: Entry, task: Task | undefined): string {
-    if (task?.kind !== 'timer') return entry.value;
+    const parts = [
+        task?.kind === 'timer' || task?.kind === 'media' ? duration(entry) : entry.value,
+    ];
+    if (entry.ok === 0) parts.push('wartet');
+    if (entry.ok === 1 && task?.bonusMin) parts.push(`+${task.bonusMin} Min.`);
+    return parts.filter(Boolean).join(' · ');
+}
 
+function duration(entry: Entry): string {
     const seconds = Number(entry.value);
     if (!seconds) return '';
     return seconds < 60 ? `${seconds} Sek.` : `${Math.round(seconds / 60)} Min.`;

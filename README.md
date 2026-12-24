@@ -21,6 +21,8 @@ Die App läuft im Browser und lässt sich auf iPhone und iPad zum Home-Bildschir
 - **Tagesprotokoll:** Einträge nachtragen und löschen.
 - **Eigene Aufgaben:** Aufgaben, die die Eltern eintragen (z. B. Windel trocken/nass), sieht das Kind nicht.
 - **Erinnerungen:** Pro Aufgabe lassen sich Uhrzeiten festlegen. Fehlt bis dahin der Eintrag, bekommt das Gerät des Kindes, der Eltern oder beide eine Mitteilung. Dafür muss die App auf dem Home-Bildschirm liegen und „Erinnerungen einschalten“ im Menü (···) angetippt sein.
+- **Medienzeit:** Eine Aufgabe der Art „Medienzeit“ hat Minuten pro Wochentag und läuft als Timer, der gestoppt und später fortgesetzt werden kann. Andere Aufgaben (z. B. Haushalt) können Minuten dazugeben, sobald die Eltern den Eintrag bestätigt haben, bis zu einer Obergrenze pro Tag.
+- **Timer-Töne:** Ticken und ein Ton am Ende, pro Aufgabe einstellbar. Töne gibt es nur, solange die App offen ist; bei gesperrtem Gerät bleibt die Mitteilung am Ende.
 - **Kinder & Aufgaben:** Kinder anlegen, Aufgaben mit Symbol, Farbe, Art, Antworten, Anzahl pro Tag, Sperrzeit und Timer-Dauer einrichten. Archivieren statt löschen.
 
 Der Tag wechselt um 3 Uhr nachts.
