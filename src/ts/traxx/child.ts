@@ -148,7 +148,15 @@ export default class Child {
             return;
         }
 
-        container.replaceChildren(...tasks.map((task) => this.createTask(task)));
+        // Media time comes first, as a strip over the whole width
+        const strips = tasks.filter((task) => task.kind === 'media');
+        const tiles = tasks
+            .filter((task) => task.kind !== 'media')
+            .map((task) => this.createTask(task));
+        // A single last tile takes the whole row
+        if (tiles.length % 2) tiles[tiles.length - 1].classList.add('task--wide');
+
+        container.replaceChildren(...strips.map((task) => this.createMedia(task)), ...tiles);
     }
 
     protected createTask(task: Task): HTMLElement {
@@ -169,11 +177,11 @@ export default class Child {
     }
 
     /**
-     * Media time: the circle shows the minutes left today, the ring how much is used
+     * Media time: a strip with the minutes left today, the bar shows how much is used
      */
     protected createMedia(task: Task): HTMLElement {
         const media = this.store.media(task, this.store.day);
-        const button = firstElement(cloneTemplate('tpl-task'));
+        const button = firstElement(cloneTemplate('tpl-task-strip'));
         const state = media.off ? 'locked' : media.left > 0 ? 'ready' : 'done';
         const used = media.budget ? Math.min(1, media.used / media.budget) : 0;
 
@@ -181,32 +189,30 @@ export default class Child {
         button.dataset.tone = task.color;
         button.classList.add(`is-${state}`);
         button.style.setProperty('--_progress', String(Math.round(used * 100)));
+        fill(button, 'icon', createIcon(task.icon));
         fill(button, 'label', task.title);
         fill(button, 'info', this.mediaInfo(media));
 
-        if (state === 'ready') {
+        if (!media.off) {
             const amount = firstElement(cloneTemplate('tpl-task-amount'));
             fill(amount, 'number', String(Math.ceil(media.left / 60)));
-            fill(button, 'icon', amount);
-        } else {
-            fill(button, 'icon', createIcon(state === 'done' ? 'check' : task.icon));
+            fill(button, 'amount', amount);
         }
 
         return button;
     }
 
+    /** What is still open today */
     protected mediaInfo(media: MediaDay): string {
         if (media.off) return 'Heute keine';
-        if (media.waiting) return `+${Math.round(media.waiting / 60)} Min. warten noch`;
-        if (media.left <= 0) return 'Für heute aufgebraucht';
-        const budget = Math.round(media.budget / 60);
-        return media.used ? `von ${budget} Min. übrig` : 'Heute übrig';
+        const waiting = media.waiting ? `+${Math.round(media.waiting / 60)} Min. warten noch` : '';
+        if (media.left <= 0) return waiting || 'Für heute aufgebraucht';
+        return waiting || `Noch offen von ${Math.round(media.budget / 60)} Min.`;
     }
 
-    /** Line below the task name */
+    /** Line below the task name: what counts today, or when it was logged last */
     protected info(task: Task, status: TaskStatus): string {
         if (status.state === 'done') return 'Geschafft';
-        if (status.state === 'locked') return `Wieder in ${this.minutes(status)}`;
         if (task.bonusMin) {
             const entries = this.store
                 .entriesOn(task.personId, this.store.day)
@@ -216,7 +222,7 @@ export default class Child {
         }
         if (task.perDay > 1 && status.count) return `${status.count} von ${task.perDay} geschafft`;
         if (status.last) return `Zuletzt ${timeLabel(status.last.at)}`;
-        return task.perDay ? 'Heute noch offen' : 'Heute noch nicht';
+        return task.perDay ? 'Heute noch offen' : '';
     }
 
     protected minutes(status: TaskStatus): string {

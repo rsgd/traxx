@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 – 2026-12-24
+
+- Medienzeit steht als Streifen über den Aufgaben und zeigt, was heute noch offen ist
+- Aufgaben zeigen nur noch „Zuletzt …“, nicht mehr, wann sie wieder gehen
+- Neues Symbol: Gamepad
+
 ## 0.3.0 – 2026-12-24
 
 - Medienzeit: neue Aufgaben-Art mit Minuten pro Wochentag; der Schalter zeigt, was heute übrig ist. Stoppen und später weiterschauen geht.

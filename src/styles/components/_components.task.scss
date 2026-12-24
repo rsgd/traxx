@@ -37,9 +37,6 @@
     text-align: center;
     -webkit-tap-highlight-color: transparent;
 
-    &:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
-    }
 
     @include animate() {
         &:active {
@@ -117,19 +114,78 @@
     color: var(--tone-stark);
 }
 
-// Media time: minutes left today instead of the icon
-.task__amount {
+// A single last task takes the whole row (set from child.ts)
+.task--wide {
+    grid-column: 1 / -1;
+}
+
+// The info line keeps its height when it is empty
+.task__info {
+    min-block-size: 1lh;
+}
+
+/**
+ * Media time: a strip over the whole width, lower than the tiles.
+ * The bar at the bottom shows how much of the day's time is used.
+ */
+.task--strip {
+    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-150);
+    padding: var(--space-150) var(--space-225) var(--space-150) var(--space-150);
+    overflow: hidden;
+    text-align: start;
+
+    &.is-locked {
+        opacity: 0.6;
+    }
+}
+
+.task__chip {
     display: grid;
-    justify-items: center;
+    flex: none;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: 50%;
+    background-color: var(--tone-kreis);
+
+    .icon {
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+    }
+}
+
+.task__text {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.task__bar {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inline-size: calc(var(--_progress, 0) * 1%);
+    block-size: 0.25rem;
+    background-color: var(--tone-stark);
+}
+
+// Minutes left
+.task__amount {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-50);
     line-height: 1;
 }
 
 .task__number {
     @include text-style("number");
-    font-size: 1.75rem;
+    font-size: 2rem;
 }
 
 .task__unit {
-    font-size: 0.75rem;
     color: var(--tone-stark);
 }

@@ -29,6 +29,7 @@ export const config = {
         'glocke',
         'pfote',
         'bildschirm',
+        'gamepad',
         'haus',
         'check',
     ],

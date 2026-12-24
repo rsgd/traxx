@@ -75,6 +75,7 @@ const ICONS = [
     'glocke',
     'pfote',
     'bildschirm',
+    'gamepad',
     'haus',
     'check',
 ];
