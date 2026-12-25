@@ -11,6 +11,11 @@
     padding-block-start: var(--space-300);
 }
 
+// Without the header above it (the child's tasks)
+.view--plain {
+    padding-block-start: 0;
+}
+
 // "PROTOKOLL        7 Einträge" (T/Abschnitt)
 .section {
     display: flex;

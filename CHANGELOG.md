@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 – 2026-12-25
+
+- Kinder haben zwei Ansichten mit Umschalter unten: „TRÄXX“ zeigt nur die Aufgaben von heute, „Logbuch“ den Kopf mit dem Menü, den Tageswechsler, eine Übersicht pro Aufgabe (z. B. „3× · ca. 1 ½ Gläser“) und den Verlauf
+- Wenige Aufgaben füllen den Bildschirm
+- Mehr Abstand zur Statusleiste auf dem iPhone
+
 ## 0.3.1 – 2026-12-24
 
 - Medienzeit steht als Streifen über den Aufgaben und zeigt, was heute noch offen ist

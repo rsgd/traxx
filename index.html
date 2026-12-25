@@ -44,7 +44,7 @@
         <main class="page">
             <p class="stage js-stage" hidden>Testumgebung · Einträge hier sind nicht echt</p>
 
-            <header class="head">
+            <header class="head js-head">
                 <h1 class="head__title">TRÄXX</h1>
                 <button class="head__who js-who" type="button">
                     <span class="js-who-label"></span>
@@ -56,7 +56,7 @@
 
             <!-- Child: one day with the tasks and what was logged -->
             <div class="view js-child" hidden>
-                <nav class="day-nav js-day-nav" aria-label="Tag">
+                <nav class="day-nav js-day-nav" aria-label="Tag" hidden>
                     <button class="day-nav__step" type="button" data-step="-1" aria-label="Tag davor">
                         <svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#icon-links"></use></svg>
                     </button>
@@ -70,7 +70,7 @@
                 </nav>
 
                 <div class="tasks js-tasks"></div>
-                <div class="js-log"></div>
+                <div class="js-log" hidden></div>
             </div>
 
             <!-- Parents: one week of one child, below it the entries of a day -->
@@ -100,6 +100,12 @@
 
         <!-- Parents: switch between the children -->
         <nav class="nav-filter js-nav" aria-label="Kind" hidden></nav>
+
+        <!-- Child: switch between the tasks and the logbook -->
+        <nav class="nav-filter js-tabs" aria-label="Ansicht" hidden>
+            <button class="nav-filter__item" type="button" data-tab="tracks" aria-pressed="true">TRÄXX</button>
+            <button class="nav-filter__item" type="button" data-tab="log" aria-pressed="false">Logbuch</button>
+        </nav>
 
         <!-- Timer: fills the screen in the color of the task -->
         <div class="timer js-timer" role="dialog" aria-modal="true" aria-labelledby="timer-title" tabindex="-1" hidden>
@@ -218,6 +224,14 @@
         <template id="tpl-log-entry">
             <div class="log-entry">
                 <span class="log-entry__time" data-slot="time"></span>
+                <span class="log-entry__chip" data-slot="icon"></span>
+                <span class="log-entry__label" data-slot="label"></span>
+                <span class="log-entry__detail" data-slot="detail"></span>
+            </div>
+        </template>
+
+        <template id="tpl-log-sum">
+            <div class="log-entry">
                 <span class="log-entry__chip" data-slot="icon"></span>
                 <span class="log-entry__label" data-slot="label"></span>
                 <span class="log-entry__detail" data-slot="detail"></span>

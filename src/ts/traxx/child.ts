@@ -1,16 +1,18 @@
 import Store from '@ts/traxx/store';
-import { addDays, dateLabel, dayName, timeLabel } from '@ts/traxx/day';
+import { addDays, dateLabel, dayName, timeLabel, today } from '@ts/traxx/day';
 import { createIcon } from '@ts/traxx/icon';
-import { countLabel, createLog, createSection } from '@ts/traxx/log';
+import { countLabel, createLog, createSection, createSummary } from '@ts/traxx/log';
 import { cloneTemplate, fill, firstElement, publish, subscribe } from '@ts/humans/helper';
 import type { MediaDay, Task, TaskStatus } from '@ts/traxx/types';
 
 /**
- * Child - The child's day: day switcher, one big button per task and the log
+ * Child - Two views with a switch at the bottom: the tasks of today and the logbook
  *
+ * "TRÄXX" shows only one big button per task, without header and day switcher.
  * One tap logs a task. Tasks with answers open a sheet first, timer tasks open the timer.
  * A task that was just logged is locked for its cooldown, shown as a ring that fills up.
- * Past days only show the log: nothing can be added there.
+ * "Logbuch" has the header with the menu, the day switcher, the sums of the day
+ * and every entry. Nothing can be added there.
  *
  * Events:
  * - listens to `store.updated`
@@ -20,6 +22,8 @@ import type { MediaDay, Task, TaskStatus } from '@ts/traxx/types';
  * - `.js-child` - the whole view
  * - `.js-day-nav` - day switcher with `[data-step]`
  * - `.js-tasks`, `.js-log`
+ * - `.js-tabs` - switch with `[data-tab]`
+ * - `.js-head` - header, hidden on the tasks
  * - `.js-task` - one task button
  */
 export default class Child {
@@ -31,6 +35,8 @@ export default class Child {
         tasks: '.js-tasks',
         log: '.js-log',
         task: '.js-task',
+        tabs: '.js-tabs',
+        head: '.js-head',
     };
 
     protected store = Store.getInstance();
@@ -38,6 +44,9 @@ export default class Child {
     protected nav: HTMLElement | null = null;
     protected tasks: HTMLElement | null = null;
     protected log: HTMLElement | null = null;
+    protected tabs: HTMLElement | null = null;
+    protected head: HTMLElement | null = null;
+    protected tab: 'tracks' | 'log' = 'tracks';
 
     protected constructor() {
         this.init();
@@ -55,6 +64,17 @@ export default class Child {
         this.nav = document.querySelector(this.ui.nav);
         this.tasks = document.querySelector(this.ui.tasks);
         this.log = document.querySelector(this.ui.log);
+        this.tabs = document.querySelector(this.ui.tabs);
+        this.head = document.querySelector(this.ui.head);
+
+        this.tabs?.addEventListener('click', (event) => {
+            const button = (event.target as HTMLElement).closest<HTMLElement>('[data-tab]');
+            if (!button) return;
+            this.tab = button.dataset.tab === 'log' ? 'log' : 'tracks';
+            window.scrollTo(0, 0);
+            // The tasks are always those of today; this also renders
+            this.store.setDay(today());
+        });
 
         this.nav?.addEventListener('click', (event) => {
             const button = (event.target as HTMLElement).closest<HTMLElement>('[data-step]');
@@ -111,12 +131,26 @@ export default class Child {
 
     protected render(): void {
         const me = this.store.me;
+        const tracks = this.tab === 'tracks';
         if (this.view) this.view.hidden = !me;
+        if (this.tabs) this.tabs.hidden = !me;
+        if (this.head) this.head.hidden = Boolean(me) && tracks;
         if (!me) return;
 
-        this.renderNav();
-        this.renderTasks();
-        this.renderLog();
+        this.view?.classList.toggle('view--plain', tracks);
+        this.tabs?.querySelectorAll<HTMLElement>('[data-tab]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.tab === this.tab));
+        });
+        if (this.nav) this.nav.hidden = tracks;
+        if (this.tasks) this.tasks.hidden = !tracks;
+        if (this.log) this.log.hidden = tracks;
+
+        if (tracks) {
+            this.renderTasks();
+        } else {
+            this.renderNav();
+            this.renderLog();
+        }
     }
 
     protected renderNav(): void {
@@ -138,10 +172,6 @@ export default class Child {
         const container = this.tasks;
         if (!container) return;
 
-        // Past days: only what was logged
-        container.hidden = !this.store.isToday;
-        if (container.hidden) return;
-
         const tasks = this.store.tasksOf(this.store.me?.id);
         if (!tasks.length) {
             container.replaceChildren(cloneTemplate('tpl-tasks-empty'));
@@ -156,6 +186,8 @@ export default class Child {
         // A single last tile takes the whole row
         if (tiles.length % 2) tiles[tiles.length - 1].classList.add('task--wide');
 
+        // The strip keeps its height, the tiles share the rest of the screen
+        container.classList.toggle('tasks--media', strips.length > 0);
         container.replaceChildren(...strips.map((task) => this.createMedia(task)), ...tiles);
     }
 
@@ -230,9 +262,12 @@ export default class Child {
     }
 
     protected renderLog(): void {
-        const entries = this.store.entriesOn(this.store.me?.id, this.store.day);
+        const { me, day } = this.store;
+        const entries = this.store.entriesOn(me?.id, day);
         this.log?.replaceChildren(
-            createSection('Protokoll', countLabel(entries.length)),
+            createSection('Übersicht', dayName(day)),
+            createSummary(this.store.tasksOf(me?.id), entries, day),
+            createSection('Verlauf', countLabel(entries.length)),
             createLog(entries),
         );
     }

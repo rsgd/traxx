@@ -6,10 +6,18 @@
 \*------------------------------------*/
 
 // Two columns, a single last task takes the whole row
+// 1. Few tasks fill the screen, many scroll
 .tasks {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr; // [1]
     gap: var(--space-50);
+    min-block-size: calc(100dvh - var(--page-top) - var(--page-bottom)); // [1]
+}
+
+// The media strip in the first row keeps its own height
+.tasks--media {
+    grid-template-rows: auto;
 }
 
 .tasks__empty {
@@ -29,7 +37,7 @@
 .task {
     display: grid;
     justify-items: center;
-    align-content: start;
+    align-content: center;
     padding: var(--space-225) var(--space-100);
     border-radius: var(--radius-element);
     color: var(--tone-text);

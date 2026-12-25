@@ -12,7 +12,7 @@ Die App läuft im Browser und lässt sich auf iPhone und iPad zum Home-Bildschir
 - **Auswahl:** Aufgaben mit Antworten (Trinkmenge, Toilette klein/groß) öffnen ein Sheet. Dort lässt sich auch „vor 5, 15 oder 30 Minuten“ wählen.
 - **Timer:** Zähneputzen startet einen Timer über den ganzen Bildschirm. Der Bildschirm bleibt dabei an.
 - **Sperrzeit:** Nach einem Eintrag ist die Aufgabe für eine einstellbare Zeit gesperrt. Der Ring am Button zeigt, wann sie wieder frei ist.
-- **Protokoll:** Unter den Aufgaben steht, was heute erfasst wurde. Die letzten sieben Tage lassen sich ansehen.
+- **Logbuch:** Die zweite Ansicht der Kinder (Umschalter unten) zeigt pro Tag eine Übersicht je Aufgabe und den Verlauf. Die letzten sieben Tage lassen sich ansehen.
 - **Offline:** Einträge funktionieren ohne Netz und werden gesendet, sobald es wieder Verbindung gibt.
 
 **Für Eltern** (mit dem Eltern-Passwort)
