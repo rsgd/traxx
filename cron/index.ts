@@ -81,8 +81,15 @@ function parseTimes(text: string): number[] {
     }
 }
 
-/** Sends one message; false = the device is gone and its subscription can be removed */
-async function send(env: Env, sub: SubRow, title: string, body: string): Promise<boolean> {
+/** What the push service answered: `gone` = the subscription can be removed */
+interface Sent {
+    ok: boolean;
+    gone: boolean;
+    status: number;
+    reason: string;
+}
+
+async function send(env: Env, sub: SubRow, title: string, body: string): Promise<Sent> {
     const subscription: PushSubscription = {
         endpoint: sub.endpoint,
         expirationTime: null,
@@ -98,7 +105,12 @@ async function send(env: Env, sub: SubRow, title: string, body: string): Promise
         },
     );
     const response = await fetch(sub.endpoint, payload);
-    return response.status !== 404 && response.status !== 410;
+    return {
+        ok: response.ok,
+        gone: response.status === 404 || response.status === 410,
+        status: response.status,
+        reason: response.ok ? '' : (await response.text().catch(() => '')).slice(0, 200),
+    };
 }
 
 /** Sends to every device `text` has a message for and forgets devices that are gone */
@@ -114,12 +126,19 @@ async function deliver(
         if (!body) continue;
 
         try {
-            if (!(await send(env, device, 'TRÄXX', body))) {
+            const to = device.person_id ? person : 'Eltern';
+            const sent = await send(env, device, 'TRÄXX', body);
+            if (sent.gone) {
                 await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?')
                     .bind(device.endpoint)
                     .run();
             }
-            log.push(`${device.person_id ? person : 'Eltern'}: ${body}`);
+            // A refusal must not look like a sent message
+            log.push(
+                sent.ok
+                    ? `${to}: ${body}`
+                    : `Abgelehnt (${sent.status}${sent.gone ? ', Gerät entfernt' : ''}) für ${to}: ${sent.reason}`,
+            );
         } catch (error) {
             log.push(`Fehler: ${String(error)}`);
         }

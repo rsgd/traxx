@@ -13,6 +13,7 @@ import Toast from '@ts/traxx/toast';
 import Feedback from '@ts/traxx/feedback';
 import Confetti from '@ts/traxx/confetti';
 import Stage from '@ts/traxx/stage';
+import Push from '@ts/traxx/push';
 
 onReady(() => {
     const store = Store.getInstance();
@@ -36,7 +37,10 @@ onReady(() => {
     // The saved state shows right away, the server state follows
     askWho();
     store.load().then((loaded) => {
-        if (loaded) askWho();
+        if (!loaded) return;
+        askWho();
+        // A device with reminders on tells the server again that it is there
+        void Push.getInstance().sync();
     });
 
     // Back in the app or back online: send what is waiting and fetch what others logged

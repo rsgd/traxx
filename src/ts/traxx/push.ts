@@ -92,6 +92,28 @@ export default class Push {
         }
     }
 
+    /**
+     * On every start: hands the subscription to the API again, so a device the server has
+     * forgotten (or that now belongs to someone else) gets its messages. If the browser has
+     * dropped the subscription, the button in the menu comes back.
+     */
+    public async sync(): Promise<void> {
+        if (!this.isOn || !this.store.hasCode) return;
+
+        try {
+            const registration = await navigator.serviceWorker.ready;
+            const subscription = await registration.pushManager.getSubscription();
+            if (!subscription) {
+                storage.set(config.storageKeys.push, null);
+                return;
+            }
+            await this.api.request('POST', 'push', subscription.toJSON());
+            storage.set(config.storageKeys.push, subscription.endpoint);
+        } catch (error) {
+            cWarn('Push:', error);
+        }
+    }
+
     /** The key comes as base64url text, older browsers only take bytes */
     protected toBytes(key: string): Uint8Array<ArrayBuffer> {
         const text = atob(key.replace(/-/g, '+').replace(/_/g, '/'));

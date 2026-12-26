@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 – 2026-12-26
+
+- Erinnerungen: Ein Gerät mit eingeschalteten Erinnerungen meldet sich bei jedem Start neu an; so bekommt es auch dann Mitteilungen, wenn der Server es nicht (mehr) kennt
+- Erinnerungsdienst: Lehnt der Push-Dienst eine Mitteilung ab, steht das samt Grund im Protokoll
+
 ## 0.4.1 – 2026-12-26
 
 - Akku: Die Tonausgabe bleibt nur an, solange ein Timer offen ist oder ein Ton spielt, und ruht im Hintergrund
