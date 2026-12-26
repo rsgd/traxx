@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.4 – 2026-12-26
+
+- Fehler behoben: Während einer Veröffentlichung konnte das Stylesheet als HTML-Seite ausgeliefert und zwischengespeichert werden; die App erschien dann ungestaltet. Unbekannte Adressen liefern jetzt 404, und die App speichert keine HTML-Antwort mehr als Stylesheet oder Skript.
+
 ## 0.4.3 – 2026-12-26
 
 - Aufgaben-Karten und Timer haben einen leichten diagonalen Verlauf

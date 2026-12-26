@@ -5,7 +5,7 @@
  * - Pages: network first, cached copy as fallback when offline
  * - Hashed assets and icons: cache first
  */
-const CACHE = 'traxx-v1';
+const CACHE = 'traxx-v2';
 const SHELL = [
     '/manifest.webmanifest',
     '/favicon.svg',
@@ -27,8 +27,20 @@ async function savePage(response) {
         if (!(await cache.match(asset))) missing.push(asset);
     }
     // The page comes last: a saved page always has its assets
-    await cache.addAll(missing);
+    for (const asset of missing) {
+        const file = await fetch(asset);
+        if (!isAsset(file)) throw new Error(`Not available: ${asset}`);
+        await cache.put(asset, file);
+    }
     await cache.put('/', response);
+}
+
+/**
+ * A file that is really there: during a deployment the server may answer a missing asset
+ * with the page itself, and that must never be kept as a script or stylesheet
+ */
+function isAsset(response) {
+    return response.ok && !(response.headers.get('content-type') ?? '').includes('text/html');
 }
 
 async function install() {
@@ -78,7 +90,7 @@ self.addEventListener('fetch', (event) => {
             (cached) =>
                 cached ||
                 fetch(request).then((response) => {
-                    if (response.ok) {
+                    if (isAsset(response)) {
                         const copy = response.clone();
                         caches.open(CACHE).then((cache) => cache.put(request, copy));
                     }
