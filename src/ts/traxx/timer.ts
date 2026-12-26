@@ -96,7 +96,7 @@ export default class Timer {
             const task = this.store.task(taskId);
             if (!task) return;
             // Sound needs a tap to start: this is it
-            this.sound.unlock();
+            this.sound.hold();
             const seconds =
                 task.kind === 'media' ? this.store.media(task, today()).left : task.timerSec;
             if (seconds > 0) this.open(task, Date.now(), Date.now() + seconds * 1000);
@@ -165,7 +165,7 @@ export default class Timer {
     protected close(): void {
         const task = this.task;
         window.clearInterval(this.interval);
-        this.sound.stop();
+        this.sound.release();
         storage.set(config.storageKeys.timer, null);
         if (task && !this.finished && task.endWho !== 'none') this.tell('DELETE', task);
         this.task = null;

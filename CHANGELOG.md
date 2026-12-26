@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 – 2026-12-26
+
+- Akku: Die Tonausgabe bleibt nur an, solange ein Timer offen ist oder ein Ton spielt, und ruht im Hintergrund
+
 ## 0.4.0 – 2026-12-25
 
 - Kinder haben zwei Ansichten mit Umschalter unten: „TRÄXX“ zeigt nur die Aufgaben von heute, „Logbuch“ den Kopf mit dem Menü, den Tageswechsler, eine Übersicht pro Aufgabe (z. B. „3× · ca. 1 ½ Gläser“) und den Verlauf

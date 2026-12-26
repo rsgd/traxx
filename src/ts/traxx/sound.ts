@@ -55,6 +55,9 @@ const PATTERNS: Record<string, Pattern> = {
  *
  * Browsers only play sound after a tap: `unlock()` has to be called from one (starting the timer).
  * Sound stops when the app goes to the background or the phone is locked; iOS allows nothing else.
+ *
+ * The audio output only stays on while a timer is open (`hold()` … `release()`) or a sound plays.
+ * Otherwise it rests, so the app does not keep the audio hardware busy.
  */
 export default class Sound {
     static #instance: Sound;
@@ -62,6 +65,15 @@ export default class Sound {
     protected context: AudioContext | null = null;
     /** Everything of the sound that plays now hangs on this, so it can be cut off */
     protected output: GainNode | null = null;
+    /** A timer is open: the output stays on between the ticks and until its end */
+    protected held = false;
+    protected restTimer = 0;
+
+    protected constructor() {
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.rest();
+        });
+    }
 
     public static getInstance(): Sound {
         if (!Sound.#instance) {
@@ -70,7 +82,40 @@ export default class Sound {
         return Sound.#instance;
     }
 
+    /** Called from the tap that opens a timer: sound on until `release()` */
+    public hold(): void {
+        this.held = true;
+        this.unlock();
+    }
+
+    public release(): void {
+        this.held = false;
+        this.rest();
+    }
+
+    /** Silence and audio output off, back to what iOS does by default */
+    protected rest(): void {
+        window.clearTimeout(this.restTimer);
+        this.stop();
+        try {
+            if (this.context?.state === 'running') void this.context.suspend();
+            const session = (navigator as Navigator & { audioSession?: { type: string } })
+                .audioSession;
+            if (session) session.type = 'auto';
+        } catch (error) {
+            cWarn('Sound: no rest', error);
+        }
+    }
+
+    /** Without a timer (preview in the task form) the output rests once the sound is over */
+    protected restAfter(seconds: number): void {
+        window.clearTimeout(this.restTimer);
+        if (this.held) return;
+        this.restTimer = window.setTimeout(() => this.rest(), seconds * 1000);
+    }
+
     public unlock(): AudioContext | null {
+        window.clearTimeout(this.restTimer);
         try {
             this.context ??= new AudioContext();
             if (this.context.state !== 'running') void this.context.resume();
@@ -99,6 +144,7 @@ export default class Sound {
         oscillator.connect(gain).connect(context.destination);
         oscillator.start(now);
         oscillator.stop(now + 0.04);
+        this.restAfter(1.5);
     }
 
     /** Plays a sound from `config.sounds`, `times` in a row */
@@ -130,6 +176,8 @@ export default class Sound {
                 oscillator.stop(from + length + 0.05);
             }
         }
+        const longest = Math.max(...pattern.notes.map(([, start, length]) => start + length));
+        this.restAfter((times - 1) * pattern.every + longest + 0.5);
     }
 
     public stop(): void {
