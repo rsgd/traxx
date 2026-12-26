@@ -27,6 +27,7 @@
         calc(var(--space-400) + env(safe-area-inset-bottom) * 0.5);
     color: var(--tone-text);
     background-color: var(--tone-flaeche);
+    @include plastic();
 
     &:focus-visible {
         outline: none;

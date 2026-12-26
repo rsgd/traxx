@@ -42,6 +42,7 @@
     border-radius: var(--radius-element);
     color: var(--tone-text);
     background-color: var(--tone-flaeche);
+    @include plastic();
     text-align: center;
     -webkit-tap-highlight-color: transparent;
 

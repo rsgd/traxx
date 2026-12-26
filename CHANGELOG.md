@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3 – 2026-12-26
+
+- Aufgaben-Karten und Timer haben einen leichten diagonalen Verlauf
+
 ## 0.4.2 – 2026-12-26
 
 - Erinnerungen: Ein Gerät mit eingeschalteten Erinnerungen meldet sich bei jedem Start neu an; so bekommt es auch dann Mitteilungen, wenn der Server es nicht (mehr) kennt
